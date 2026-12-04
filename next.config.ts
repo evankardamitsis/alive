@@ -1,7 +1,4 @@
 import type { NextConfig } from "next"
-import { GOOGLE_ADS_SOURCES } from "./src/lib/ads"
-
-const ads = GOOGLE_ADS_SOURCES.join(" ")
 
 const securityHeaders = [
   { key: "X-DNS-Prefetch-Control", value: "on" },
@@ -19,17 +16,16 @@ const securityHeaders = [
     value: [
       "default-src 'self'",
       // Next.js inline scripts + Supabase auth
-      `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${ads}`,
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
       // CSS-in-JS (Tailwind inline styles)
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       // Supabase storage images + Google fonts
-      // Ads can show images from any https host
-      "img-src 'self' data: blob: https:",
+      "img-src 'self' data: blob: https://*.supabase.co https://fonts.gstatic.com",
       // Supabase API + auth
-      `connect-src 'self' https://*.supabase.co wss://*.supabase.co ${ads}`,
+      `connect-src 'self' https://*.supabase.co wss://*.supabase.co`,
       // WP article embeds (YouTube, etc.)
-      `frame-src 'self' https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com ${ads}`,
+      "frame-src 'self' https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
