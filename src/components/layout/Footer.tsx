@@ -1,5 +1,7 @@
 import Link from "next/link"
 import { Logo } from "@/components/Logo"
+import { CookieSettingsButton } from "@/components/ads/CookieSettingsButton"
+import { adsEnabled } from "@/lib/ads"
 
 /** `sections`: slugs of the categories that exist (see Navbar). */
 export function Footer({ sections }: { sections: string[] | null }) {
@@ -60,6 +62,14 @@ export function Footer({ sections }: { sections: string[] | null }) {
                   </Link>
                 </li>
               ))}
+              {adsEnabled && (
+                <li>
+                  <CookieSettingsButton
+                    className="text-sm transition-opacity hover:opacity-50"
+                    style={{ color: "var(--fg-2)" }}
+                  />
+                </li>
+              )}
             </ul>
           </div>
 

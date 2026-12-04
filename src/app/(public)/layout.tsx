@@ -9,6 +9,7 @@ import { getLivePromoBanners } from "@/lib/supabase/promo-banners"
 import { bannerFormats, isFullscreenFormat } from "@/lib/promo-banners"
 import { PromoOverlays } from "@/components/promo/PromoOverlays"
 import { PageviewTracker } from "@/components/analytics/PageviewTracker"
+import { AdSenseScript } from "@/components/ads/AdSenseScript"
 
 export const metadata: Metadata = {
   alternates: {
@@ -65,6 +66,7 @@ export default async function PublicLayout({ children }: { children: React.React
       <main className="flex-1 pt-16">{children}</main>
       <Footer sections={sections} />
       <PageviewTracker />
+      <AdSenseScript />
       {takeovers.length > 0 && (
         <PromoOverlays
           banners={takeovers}
