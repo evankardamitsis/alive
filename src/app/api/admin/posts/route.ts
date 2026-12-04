@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   if (authError) return authError
 
   const body = await req.json()
-  const payload = normalizePostPayload(body)
+  const payload = normalizePostPayload(body, { isCreate: true })
 
   if (!payload.category_id) {
     return NextResponse.json({ error: "Category is required" }, { status: 400 })
