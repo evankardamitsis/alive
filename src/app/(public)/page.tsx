@@ -1,4 +1,5 @@
 import Link from "next/link"
+import Image from "next/image"
 import type { Metadata } from "next"
 import { getHeroPost, getPublishedPosts, getCategorySpotlights } from "@/lib/supabase/queries"
 import { formatDate, cleanExcerpt } from "@/lib/utils"
@@ -243,8 +244,16 @@ function NumberedRow({ post, n }: { post: PostWithRelations; n: number }) {
 function PortraitCard({ post }: { post: PostWithRelations }) {
   return (
     <Link href={postHref(post)} className="group block w-[72%] shrink-0 snap-start sm:w-[232px]">
-      <div className="relative">
-        <Cover post={post} sizes="(max-width: 640px) 72vw, 232px" />
+      <div className="relative aspect-video overflow-hidden" style={{ backgroundColor: "#111111" }}>
+        {post.cover_image_url && (
+          <Image
+            src={post.cover_image_url}
+            alt={post.cover_image_alt ?? post.title}
+            fill
+            sizes="(max-width: 640px) 72vw, 232px"
+            className="object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+          />
+        )}
         <span
           className="absolute bottom-3.5 left-3.5 px-2 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-black"
           style={{ backgroundColor: post.category.color ?? "#06d6a0" }}
