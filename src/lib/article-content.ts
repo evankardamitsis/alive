@@ -51,6 +51,28 @@ export function markBoldSubheads(html: string): string {
   })
 }
 
+/**
+ * Mark the article's opening paragraph (the first plain top-level <p> with real text,
+ * not a question/subhead and not inside a blockquote) so it can carry a drop cap.
+ */
+export function markLede(html: string): string {
+  if (!html) return html
+  const re = /<p\b([^>]*)>([\s\S]*?)<\/p>/gi
+  let m: RegExpExecArray | null
+  while ((m = re.exec(html))) {
+    const [whole, attrs, inner] = m
+    const before = html.slice(0, m.index)
+    const quoteDepth = (before.match(/<blockquote\b/gi) ?? []).length - (before.match(/<\/blockquote>/gi) ?? []).length
+    if (quoteDepth > 0 || /article-subhead/.test(attrs)) continue
+    const text = stripTags(inner)
+    if (text.length < 120) continue
+    // Only letters make a good drop cap; skip paragraphs that open with a link, image or quote mark.
+    if (!/^\p{L}/u.test(text) || /^\s*<(a|img)\b/i.test(inner)) return html
+    return html.slice(0, m.index) + `<p${withClass(attrs, "article-lede")}>${inner}</p>` + html.slice(m.index + whole.length)
+  }
+  return html
+}
+
 function isAllBold(fragment: string): boolean {
   const text = stripTags(fragment)
   if (!text || text.length > 400) return false

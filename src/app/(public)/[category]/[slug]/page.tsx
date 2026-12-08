@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react"
 import { Fragment } from "react"
 import { notFound, permanentRedirect } from "next/navigation"
 import Image from "next/image"
@@ -5,7 +6,7 @@ import Link from "next/link"
 import type { Metadata } from "next"
 import { getPostBySlug, getRelatedPosts, getAdjacentPosts, getAllPublishedSlugs } from "@/lib/supabase/queries"
 import { articleDescription, seoDescription, formatDate, estimateReadTime, wordCount } from "@/lib/utils"
-import { markBoldSubheads, normalizeArticleImages, splitArticleForPromos } from "@/lib/article-content"
+import { markBoldSubheads, markLede, normalizeArticleImages, splitArticleForPromos } from "@/lib/article-content"
 import { pageMetadata, SITE_NAME } from "@/lib/metadata"
 import { getSiteUrl, siteUrl } from "@/lib/site"
 import { Card, ListRow, SectionHeader, container, sectionGap } from "@/components/editorial/Blocks"
@@ -83,8 +84,8 @@ export default async function ArticlePage({ params }: Props) {
   // Banners go between paragraphs (after the 3rd, then every 6th) when any banner may sit there;
   // otherwise the text stays one block.
   const contentChunks = promos.some((b) => (b.placements ?? ["article"]).includes("article"))
-    ? splitArticleForPromos(markBoldSubheads(normalizeArticleImages(post.content)))
-    : [markBoldSubheads(normalizeArticleImages(post.content))]
+    ? splitArticleForPromos(markLede(markBoldSubheads(normalizeArticleImages(post.content))))
+    : [markLede(markBoldSubheads(normalizeArticleImages(post.content)))]
   // In-article slots first, then sidebar, after-article and rails (see lib/promo-plan).
   const promoPlan = planArticlePage(promos, contentChunks.length - 1)
   // First three as read-also links after the text, the next four as cards at the bottom.
@@ -236,7 +237,7 @@ export default async function ArticlePage({ params }: Props) {
       {/* ── Body + sidebar ── */}
       <div className={`${container} pt-8 md:pt-12`}>
         <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-16">
-          <div className="min-w-0">
+          <div className="min-w-0" style={{ "--cat": post.category.color ?? "#e63946" } as CSSProperties}>
             {/* Banners sit between blocks of text, never inside one (article-content styles every img). */}
             {contentChunks.map((html, i) => (
               <Fragment key={i}>
