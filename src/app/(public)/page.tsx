@@ -1,11 +1,11 @@
 import Link from "next/link"
-import Image from "next/image"
 import type { Metadata } from "next"
 import { getHeroPost, getPublishedPosts, getCategorySpotlights } from "@/lib/supabase/queries"
 import { formatDate, cleanExcerpt } from "@/lib/utils"
 import {
   Card,
   Cover,
+  FramedCover,
   LeadStory,
   ListRow,
   SectionHeader,
@@ -110,7 +110,7 @@ export default async function HomePage() {
             <SectionHeader id="latest-h" title="Τελευταία" />
             <div className="grid grid-cols-1 gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
               {latest.slice(0, 4).map((post) => (
-                <Card key={post.id} post={post} />
+                <Card key={post.id} post={post} framed />
               ))}
             </div>
             {latest.length > 4 && (
@@ -244,16 +244,8 @@ function NumberedRow({ post, n }: { post: PostWithRelations; n: number }) {
 function PortraitCard({ post }: { post: PostWithRelations }) {
   return (
     <Link href={postHref(post)} className="group block w-[72%] shrink-0 snap-start sm:w-[232px]">
-      <div className="relative aspect-video overflow-hidden" style={{ backgroundColor: "#111111" }}>
-        {post.cover_image_url && (
-          <Image
-            src={post.cover_image_url}
-            alt={post.cover_image_alt ?? post.title}
-            fill
-            sizes="(max-width: 640px) 72vw, 232px"
-            className="object-contain transition-transform duration-500 group-hover:scale-[1.03]"
-          />
-        )}
+      <div className="relative">
+        <FramedCover post={post} sizes="(max-width: 640px) 72vw, 232px" background="#111111" />
         <span
           className="absolute bottom-3.5 left-3.5 px-2 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-black"
           style={{ backgroundColor: post.category.color ?? "#06d6a0" }}
@@ -308,17 +300,7 @@ function InterviewsBand({ category, posts }: { category: Category; posts: PostWi
             <div className="grid min-w-0 flex-[1_1_360px] grid-cols-2 content-start gap-x-[18px] gap-y-6">
               {rest.slice(0, 4).map((post) => (
                 <Link key={post.id} href={postHref(post)} className="group block min-w-0">
-                  <div className="relative aspect-video overflow-hidden" style={{ backgroundColor: "#000000" }}>
-                    {post.cover_image_url && (
-                      <Image
-                        src={post.cover_image_url}
-                        alt={post.cover_image_alt ?? post.title}
-                        fill
-                        sizes="(max-width: 640px) 50vw, 280px"
-                        className="object-contain transition-transform duration-500 group-hover:scale-[1.03]"
-                      />
-                    )}
-                  </div>
+                  <FramedCover post={post} sizes="(max-width: 640px) 50vw, 280px" background="#000000" />
                   <h3 className="mt-2.5 line-clamp-3 text-[17px] font-extrabold leading-tight transition-colors group-hover:text-[#ff6b75]">
                     {post.title}
                   </h3>

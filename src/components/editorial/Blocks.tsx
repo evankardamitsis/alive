@@ -138,11 +138,32 @@ export function LeadStory({ post }: { post: PostWithRelations }) {
   )
 }
 
-export function Card({ post }: { post: PostWithRelations }) {
+/** Same-size 16:9 frame; the whole image fits inside it (no cropping). */
+export function FramedCover({ post, sizes, background = "var(--bg-2)" }: { post: PostWithRelations; sizes?: string; background?: string }) {
+  return (
+    <div className="relative aspect-video overflow-hidden" style={{ backgroundColor: background }}>
+      {post.cover_image_url && (
+        <Image
+          src={post.cover_image_url}
+          alt={post.cover_image_alt ?? post.title}
+          fill
+          sizes={sizes}
+          className="object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+        />
+      )}
+    </div>
+  )
+}
+
+export function Card({ post, framed = false }: { post: PostWithRelations; framed?: boolean }) {
   const excerpt = cleanExcerpt(post.excerpt)
   return (
     <Link href={postHref(post)} className="group block min-w-0">
-      <Cover post={post} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px" />
+      {framed ? (
+        <FramedCover post={post} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px" />
+      ) : (
+        <Cover post={post} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px" />
+      )}
       <div className="mt-3">
         <Kicker post={post} />
       </div>
