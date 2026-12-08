@@ -308,7 +308,17 @@ function InterviewsBand({ category, posts }: { category: Category; posts: PostWi
             <div className="grid min-w-0 flex-[1_1_360px] grid-cols-2 content-start gap-x-[18px] gap-y-6">
               {rest.slice(0, 4).map((post) => (
                 <Link key={post.id} href={postHref(post)} className="group block min-w-0">
-                  <Cover post={post} sizes="(max-width: 640px) 50vw, 280px" />
+                  <div className="relative aspect-video overflow-hidden" style={{ backgroundColor: "#000000" }}>
+                    {post.cover_image_url && (
+                      <Image
+                        src={post.cover_image_url}
+                        alt={post.cover_image_alt ?? post.title}
+                        fill
+                        sizes="(max-width: 640px) 50vw, 280px"
+                        className="object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                    )}
+                  </div>
                   <h3 className="mt-2.5 line-clamp-3 text-[17px] font-extrabold leading-tight transition-colors group-hover:text-[#ff6b75]">
                     {post.title}
                   </h3>
