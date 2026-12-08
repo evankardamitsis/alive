@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { CoverImage } from "@/components/article/CoverImage"
+import Image from "next/image"
 import { formatDate, cleanExcerpt } from "@/lib/utils"
 import type { PostWithRelations } from "@/types"
 
@@ -66,29 +66,42 @@ export function SectionHeader({
   )
 }
 
-/** A cover photo frame: the whole photo, never cropped (see CoverImage). */
+/**
+ * A cover photo at its own shape: the frame is exactly as tall as the photo, so the photo fills
+ * it edge to edge and is never cropped. `className` sets the frame's width; `maxHeight` caps very
+ * tall photos (the photo then narrows to keep its shape, still uncropped).
+ */
 export function Cover({
   post,
-  className,
+  className = "",
   sizes,
   priority,
+  maxHeight,
 }: {
   post: PostWithRelations
-  className: string
+  className?: string
   sizes: string
   priority?: boolean
+  maxHeight?: string
 }) {
+  if (!post.cover_image_url) {
+    return <div className={`aspect-[3/2] ${className}`} style={{ backgroundColor: "var(--bg-2)" }} />
+  }
   return (
-    <div className={`relative overflow-hidden ${className}`} style={{ backgroundColor: "var(--bg-2)" }}>
-      {post.cover_image_url && (
-        <CoverImage
-          src={post.cover_image_url}
-          alt={post.cover_image_alt ?? post.title}
-          sizes={sizes}
-          priority={priority}
-          className="transition-transform duration-500 group-hover:scale-[1.03]"
-        />
-      )}
+    <div className={`overflow-hidden ${className}`}>
+      <Image
+        src={post.cover_image_url}
+        alt={post.cover_image_alt ?? post.title}
+        // Typical cover size: it only reserves space until the real photo's shape is known.
+        width={1200}
+        height={800}
+        sizes={sizes}
+        priority={priority}
+        className={`mx-auto block h-auto transition-transform duration-500 group-hover:scale-[1.03] ${
+          maxHeight ? `w-auto max-w-full ${maxHeight}` : "w-full"
+        }`}
+        style={{ backgroundColor: "var(--bg-2)" }}
+      />
     </div>
   )
 }
@@ -97,7 +110,7 @@ export function LeadStory({ post }: { post: PostWithRelations }) {
   const excerpt = cleanExcerpt(post.excerpt)
   return (
     <Link href={postHref(post)} className="group block min-w-0">
-      <Cover post={post} className="aspect-[3/2]" sizes="(max-width: 1024px) 100vw, 760px" priority />
+      <Cover post={post} sizes="(max-width: 1024px) 100vw, 760px" priority maxHeight="max-h-[80svh]" />
       <div className="pt-3.5" style={{ borderTop: "5px solid #e63946" }}>
         <span
           className="inline-block px-2 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-black"
@@ -129,7 +142,7 @@ export function Card({ post }: { post: PostWithRelations }) {
   const excerpt = cleanExcerpt(post.excerpt)
   return (
     <Link href={postHref(post)} className="group block min-w-0">
-      <Cover post={post} className="aspect-[16/10]" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px" />
+      <Cover post={post} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px" />
       <div className="mt-3">
         <Kicker post={post} />
       </div>
@@ -157,10 +170,10 @@ export function ListRow({
   showExcerpt?: boolean
   showAuthor?: boolean
 }) {
-  const size = thumb === "lg" ? "w-[104px] h-[78px]" : thumb === "square" ? "w-[72px] h-[72px]" : "w-[88px] h-[66px]"
+  const size = thumb === "lg" ? "w-[104px]" : thumb === "square" ? "w-[72px]" : "w-[88px]"
   const excerpt = showExcerpt ? cleanExcerpt(post.excerpt) : ""
   return (
-    <Link href={postHref(post)} className="group flex gap-3.5 py-3.5" style={{ borderBottom: "1px solid var(--border)" }}>
+    <Link href={postHref(post)} className="group flex items-start gap-3.5 py-3.5" style={{ borderBottom: "1px solid var(--border)" }}>
       <Cover post={post} className={`${size} shrink-0`} sizes="120px" />
       <div className="min-w-0">
         {showAuthor ? (

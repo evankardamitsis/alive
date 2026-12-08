@@ -141,8 +141,8 @@ export function SearchModal({ open, onClose }: Props) {
                   onClick={() => navigate(r)}
                 >
                   {r.cover_image_url && (
-                    <div className="relative w-12 h-12 rounded-lg overflow-hidden shrink-0">
-                      <Image src={r.cover_image_url} alt={r.title} fill sizes="48px" className="object-cover" />
+                    <div className="w-12 shrink-0 overflow-hidden rounded-lg">
+                      <Image src={r.cover_image_url} alt={r.title} width={96} height={64} sizes="48px" className="block h-auto w-full" />
                     </div>
                   )}
                   <div className="flex-1 min-w-0">

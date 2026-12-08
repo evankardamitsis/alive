@@ -244,7 +244,7 @@ function PortraitCard({ post }: { post: PostWithRelations }) {
   return (
     <Link href={postHref(post)} className="group block w-[72%] shrink-0 snap-start sm:w-[232px]">
       <div className="relative">
-        <Cover post={post} className="aspect-[3/4]" sizes="(max-width: 640px) 72vw, 232px" />
+        <Cover post={post} sizes="(max-width: 640px) 72vw, 232px" />
         <span
           className="absolute bottom-3.5 left-3.5 px-2 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-black"
           style={{ backgroundColor: post.category.color ?? "#06d6a0" }}
@@ -278,7 +278,7 @@ function InterviewsBand({ category, posts }: { category: Category; posts: PostWi
         <SectionHeader id="int-h" title={category.name} href={`/${category.slug}`} color={category.color} onDark />
         <div className="flex flex-wrap gap-8">
           <Link href={postHref(feature)} className="group block min-w-0 flex-[1_1_420px]">
-            <Cover post={feature} className="aspect-[4/3]" sizes="(max-width: 1024px) 100vw, 600px" />
+            <Cover post={feature} sizes="(max-width: 1024px) 100vw, 600px" maxHeight="max-h-[80svh]" />
             <h3
               className="mt-4 text-[34px] font-extrabold uppercase leading-none transition-colors group-hover:text-[#ff6b75] md:text-[52px]"
               style={{ fontFamily: "var(--font-condensed)" }}
@@ -299,7 +299,7 @@ function InterviewsBand({ category, posts }: { category: Category; posts: PostWi
             <div className="grid min-w-0 flex-[1_1_360px] grid-cols-2 content-start gap-x-[18px] gap-y-6">
               {rest.slice(0, 4).map((post) => (
                 <Link key={post.id} href={postHref(post)} className="group block min-w-0">
-                  <Cover post={post} className="aspect-square" sizes="(max-width: 640px) 50vw, 280px" />
+                  <Cover post={post} sizes="(max-width: 640px) 50vw, 280px" />
                   <h3 className="mt-2.5 line-clamp-3 text-[17px] font-extrabold leading-tight transition-colors group-hover:text-[#ff6b75]">
                     {post.title}
                   </h3>
