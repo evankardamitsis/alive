@@ -16,6 +16,29 @@ export function normalizeArticleImages(html: string): string {
   })
 }
 
+/**
+ * Mark paragraphs whose whole text is bold (e.g. interview questions written as
+ * <p><strong><em>…</em></strong></p>) so they get the same look as real <h2> section titles.
+ */
+export function markBoldSubheads(html: string): string {
+  if (!html) return html
+  return html.replace(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi, (match, attrs: string, inner: string) => {
+    if (/<(img|iframe|video|figure|br\s*\/?\s*>\s*<br)/i.test(inner)) return match
+    const text = stripTags(inner)
+    if (!text || text.length > 400) return match
+    const outsideBold = stripTags(inner.replace(/<(strong|b)\b[^>]*>[\s\S]*?<\/\1>/gi, ""))
+    if (outsideBold) return match
+    if (/\bclass="/i.test(attrs)) {
+      return `<p${attrs.replace(/\bclass="/i, 'class="article-subhead ')}>${inner}</p>`
+    }
+    return `<p${attrs} class="article-subhead">${inner}</p>`
+  })
+}
+
+function stripTags(html: string): string {
+  return html.replace(/<[^>]*>/g, "").replace(/&nbsp;|&#160;/g, " ").trim()
+}
+
 const VOID_TAGS = new Set([
   "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr",
 ])

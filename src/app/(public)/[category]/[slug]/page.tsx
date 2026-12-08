@@ -5,7 +5,7 @@ import Link from "next/link"
 import type { Metadata } from "next"
 import { getPostBySlug, getRelatedPosts, getAdjacentPosts, getAllPublishedSlugs } from "@/lib/supabase/queries"
 import { articleDescription, seoDescription, formatDate, estimateReadTime, wordCount } from "@/lib/utils"
-import { normalizeArticleImages, splitArticleForPromos } from "@/lib/article-content"
+import { markBoldSubheads, normalizeArticleImages, splitArticleForPromos } from "@/lib/article-content"
 import { pageMetadata, SITE_NAME } from "@/lib/metadata"
 import { getSiteUrl, siteUrl } from "@/lib/site"
 import { Card, ListRow, SectionHeader, container, sectionGap } from "@/components/editorial/Blocks"
@@ -83,8 +83,8 @@ export default async function ArticlePage({ params }: Props) {
   // Banners go between paragraphs (after the 3rd, then every 6th) when any banner may sit there;
   // otherwise the text stays one block.
   const contentChunks = promos.some((b) => (b.placements ?? ["article"]).includes("article"))
-    ? splitArticleForPromos(normalizeArticleImages(post.content))
-    : [normalizeArticleImages(post.content)]
+    ? splitArticleForPromos(markBoldSubheads(normalizeArticleImages(post.content)))
+    : [markBoldSubheads(normalizeArticleImages(post.content))]
   // In-article slots first, then sidebar, after-article and rails (see lib/promo-plan).
   const promoPlan = planArticlePage(promos, contentChunks.length - 1)
   // First three as read-also links after the text, the next four as cards at the bottom.
