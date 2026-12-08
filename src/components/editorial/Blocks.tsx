@@ -155,15 +155,11 @@ export function FramedCover({ post, sizes, background = "var(--bg-2)" }: { post:
   )
 }
 
-export function Card({ post, framed = false }: { post: PostWithRelations; framed?: boolean }) {
+export function Card({ post }: { post: PostWithRelations }) {
   const excerpt = cleanExcerpt(post.excerpt)
   return (
     <Link href={postHref(post)} className="group block min-w-0">
-      {framed ? (
-        <FramedCover post={post} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px" />
-      ) : (
-        <Cover post={post} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px" />
-      )}
+      <FramedCover post={post} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px" />
       <div className="mt-3">
         <Kicker post={post} />
       </div>

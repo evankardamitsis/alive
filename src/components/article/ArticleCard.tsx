@@ -63,16 +63,14 @@ export function ArticleCard({ post, variant = "default" }: ArticleCardProps) {
     <div className="group">
       <Link href={href} className="block">
         {post.cover_image_url && (
-          <div className="mb-3 overflow-hidden rounded-xl">
-            {/* The photo at its own shape: fills the frame, never cropped */}
+          <div className="relative mb-3 aspect-video overflow-hidden rounded-xl" style={{ backgroundColor: "var(--bg-2)" }}>
+            {/* Same-size 16:9 frame; the whole photo fits inside it, never cropped */}
             <Image
               src={post.cover_image_url}
               alt={post.cover_image_alt ?? post.title}
-              width={1200}
-              height={800}
+              fill
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-              className="block h-auto w-full transition-transform duration-500 group-hover:scale-[1.03]"
-              style={{ backgroundColor: "var(--bg-2)" }}
+              className="object-contain transition-transform duration-500 group-hover:scale-[1.03]"
             />
           </div>
         )}
