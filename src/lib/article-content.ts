@@ -19,20 +19,46 @@ export function normalizeArticleImages(html: string): string {
 /**
  * Mark paragraphs whose whole text is bold (e.g. interview questions written as
  * <p><strong><em>…</em></strong></p>) so they get the same look as real <h2> section titles.
+ * Some interviews put questions and answers in one <p>, separated by <br>s; there each
+ * all-bold line is lifted out into its own marked paragraph and the rest stays as it was.
  */
 export function markBoldSubheads(html: string): string {
   if (!html) return html
   return html.replace(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi, (match, attrs: string, inner: string) => {
-    if (/<(img|iframe|video|figure|br\s*\/?\s*>\s*<br)/i.test(inner)) return match
-    const text = stripTags(inner)
-    if (!text || text.length > 400) return match
-    const outsideBold = stripTags(inner.replace(/<(strong|b)\b[^>]*>[\s\S]*?<\/\1>/gi, ""))
-    if (outsideBold) return match
-    if (/\bclass="/i.test(attrs)) {
-      return `<p${attrs.replace(/\bclass="/i, 'class="article-subhead ')}>${inner}</p>`
+    if (/<(img|iframe|video|figure)\b/i.test(inner)) return match
+    // Split on line breaks, keeping each run of <br>s so the untouched lines rejoin exactly.
+    const parts = inner.split(/((?:\s*<br\s*\/?>\s*)+)/i)
+    if (!parts.some((part, i) => i % 2 === 0 && isAllBold(part))) return match
+
+    const out: string[] = []
+    let plain = ""
+    const flush = () => {
+      if (stripTags(plain)) out.push(`<p${attrs}>${plain.replace(/^(?:\s*<br\s*\/?>\s*)+|(?:\s*<br\s*\/?>\s*)+$/gi, "")}</p>`)
+      plain = ""
     }
-    return `<p${attrs} class="article-subhead">${inner}</p>`
+    parts.forEach((part, i) => {
+      if (i % 2 === 1) {
+        plain += part
+      } else if (isAllBold(part)) {
+        flush()
+        out.push(`<p${withClass(attrs, "article-subhead")}>${part.trim()}</p>`)
+      } else {
+        plain += part
+      }
+    })
+    flush()
+    return out.join("")
   })
+}
+
+function isAllBold(fragment: string): boolean {
+  const text = stripTags(fragment)
+  if (!text || text.length > 400) return false
+  return !stripTags(fragment.replace(/<(strong|b)\b[^>]*>[\s\S]*?<\/\1>/gi, ""))
+}
+
+function withClass(attrs: string, cls: string): string {
+  return /\bclass="/i.test(attrs) ? attrs.replace(/\bclass="/i, `class="${cls} `) : `${attrs} class="${cls}"`
 }
 
 function stripTags(html: string): string {

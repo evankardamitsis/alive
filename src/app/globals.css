@@ -73,7 +73,7 @@ body {
 .article-content * { overflow-wrap: break-word; word-break: break-word; min-width: 0; }
 .article-content h2 { font-family: var(--font-condensed); font-size: 1.75rem; font-weight: 800; line-height: 1.05; letter-spacing: -0.005em; margin-top: 2rem; margin-bottom: 0.75rem; color: var(--fg); }
 /* Paragraphs written entirely in bold (interview questions) read as section titles, like h2 */
-.article-content > p.article-subhead { font-family: var(--font-condensed); font-size: 1.75rem; font-weight: 800; line-height: 1.05; letter-spacing: -0.005em; margin-top: 2rem; margin-bottom: 0.75rem; color: var(--fg); }
+.article-content > p.article-subhead { font-family: var(--font-condensed); font-size: 1.3rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.005em; margin-top: 2rem; margin-bottom: 0.75rem; color: var(--fg); }
 .article-content > p.article-subhead :is(strong, b, em, i) { font-weight: inherit; font-style: normal; }
 .article-content h3 { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em; margin-top: 1.75rem; margin-bottom: 0.65rem; color: var(--fg); }
 .article-content p  { font-size: 1rem; line-height: 1.85; margin-bottom: 1.35rem; color: var(--fg-2); }
@@ -105,7 +105,7 @@ body {
 
 @media (min-width: 768px) {
   .article-content h2 { font-size: 2.25rem; margin-top: 2.5rem; margin-bottom: 0.9rem; }
-  .article-content > p.article-subhead { font-size: 2.25rem; margin-top: 2.5rem; margin-bottom: 0.9rem; }
+  .article-content > p.article-subhead { font-size: 1.55rem; margin-top: 2.5rem; margin-bottom: 0.9rem; }
   .article-content h3 { font-size: 1.15rem; margin-top: 2rem; margin-bottom: 0.75rem; }
   .article-content p  { font-size: 1.1rem; }
   .article-content ul, .article-content ol { font-size: 1.05rem; }
