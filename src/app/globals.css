@@ -81,7 +81,7 @@ body {
 .article-content h4 { font-size: 1rem; }
 .article-content p  { font-size: 1rem; line-height: 1.85; margin-bottom: 1.35rem; color: var(--fg-2); }
 /* Opening paragraph: drop cap */
-.article-content > p.article-lede::first-letter { float: left; font-family: var(--font-condensed); font-weight: 800; font-size: 4.1em; line-height: 0.8; margin: 0.1em 0.1em 0 0; color: var(--fg); }
+.article-content > p.article-lede::first-letter { float: left; font-family: var(--font-condensed); font-weight: 800; font-size: 4.1em; line-height: 0.8; margin: 0.1em 0.1em 0 0; color: var(--cat, var(--color-red)); }
 .article-content a  { color: var(--fg); text-decoration: underline; text-decoration-color: var(--cat, var(--color-red)); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .article-content a:hover { color: var(--color-red); }
 /* Pull quotes: big condensed type under a rule in the category colour */
