@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { ThemeProvider } from "@/components/ThemeProvider"
 import { AppToaster } from "@/components/AppToaster"
-import { inter, ibmPlex, urbanist } from "@/lib/fonts"
+import { inter, ibmPlex, urbanist, condensed } from "@/lib/fonts"
 import { DEFAULT_DESCRIPTION, ogImageUrl, SITE_NAME, SITE_TAGLINE } from "@/lib/metadata"
 import { getSiteUrl } from "@/lib/site"
 import "./globals.css"
@@ -63,7 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="el"
-      className={`${inter.variable} ${ibmPlex.variable} ${urbanist.variable} h-full`}
+      className={`${inter.variable} ${ibmPlex.variable} ${urbanist.variable} ${condensed.variable} h-full`}
       suppressHydrationWarning
     >
       <body

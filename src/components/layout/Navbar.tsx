@@ -3,9 +3,8 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTheme } from "next-themes"
-import { Search, Sun, Moon } from "lucide-react"
-import { useState, useEffect } from "react"
-import { Logo } from "@/components/Logo"
+import { Search, Sun, Moon, Menu, X } from "lucide-react"
+import { useState, useEffect, useSyncExternalStore } from "react"
 import { SearchModal } from "@/components/search/SearchModal"
 
 const NAV_LINKS = [
@@ -18,16 +17,38 @@ const NAV_LINKS = [
   { label: "Interviews", href: "/interviews", color: "#c77dff" },
 ]
 
+/** Wordmark for the dark top bar: "alive" with a red full stop. */
+function BarLogo({ size = "text-[32px]" }: { size?: string }) {
+  return (
+    <span
+      className={`${size} font-black leading-none tracking-[-0.05em] select-none`}
+      style={{ fontFamily: "var(--font-urbanist)", color: "var(--band-fg)" }}
+    >
+      alive<span style={{ color: "#e63946" }}>.</span>
+    </span>
+  )
+}
+
 /**
  * `sections`: slugs of the categories that exist. A menu link is only shown when its category
  * exists (with or without articles yet), so the menu never links to a missing page.
+ *
+ * Layout: a fixed dark bar (logo, search, theme, menu) and, under it, a category strip that
+ * scrolls with the page. On phones the strip scrolls sideways; the menu button opens every link.
  */
 export function Navbar({ sections }: { sections: string[] | null }) {
   const pathname = usePathname()
   const links = sections ? NAV_LINKS.filter((link) => sections.includes(link.href.slice(1))) : NAV_LINKS
   const { theme, setTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
+  // true only in the browser, so the theme icon never mismatches the server render
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false)
   const [open, setOpen] = useState(false)
+  // Close the menu when the page changes
+  const [menuPath, setMenuPath] = useState(pathname)
+  if (pathname !== menuPath) {
+    setMenuPath(pathname)
+    setOpen(false)
+  }
   const [searchOpen, setSearchOpen] = useState(false)
 
   // Cmd+K to open search
@@ -42,231 +63,113 @@ export function Navbar({ sections }: { sections: string[] | null }) {
     return () => window.removeEventListener("keydown", onKey)
   }, [])
 
-  useEffect(() => setMounted(true), [])
-
   useEffect(() => {
-    if (open) {
-      document.body.style.overflow = "hidden"
-    } else {
-      document.body.style.overflow = ""
-    }
+    document.body.style.overflow = open ? "hidden" : ""
     return () => { document.body.style.overflow = "" }
   }, [open])
 
-  useEffect(() => {
-    setOpen(false)
-  }, [pathname])
+  const iconButton = "flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-white/10"
 
   return (
     <>
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
-      <header
-        className="fixed top-0 left-0 right-0 z-50"
-        style={{ backgroundColor: "var(--bg)", borderBottom: "1px solid var(--border)" }}
-      >
-        <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-6 gap-8">
-          {/* Logo */}
-          <Link href="/" className="shrink-0">
-            <Logo size="md" showTag={false} />
+      <header className="fixed top-0 left-0 right-0 z-50" style={{ backgroundColor: "var(--band)", color: "var(--band-fg)" }}>
+        <div className="mx-auto flex h-14 max-w-[1240px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <Link href="/" aria-label="Alive Magazine — αρχική" className="shrink-0">
+            <BarLogo />
           </Link>
 
-          {/* Desktop nav */}
-          <nav className="hidden min-[1160px]:flex items-center gap-1 flex-1">
-            {links.map((link) => {
-              const active = pathname.startsWith(link.href)
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="group flex items-center gap-1.5 px-3 py-2 rounded-full font-bold tracking-tight transition-all"
-                  style={{
-                    fontSize: "0.95rem",
-                    color: active ? link.color : "var(--fg)",
-                    backgroundColor: active ? "color-mix(in srgb, var(--fg) 12%, transparent)" : "transparent",
-                  }}
-                  onMouseEnter={e => { if (!active) { (e.currentTarget as HTMLElement).style.color = link.color; (e.currentTarget as HTMLElement).style.backgroundColor = "color-mix(in srgb, var(--fg) 12%, transparent)" } }}
-                  onMouseLeave={e => { if (!active) { (e.currentTarget as HTMLElement).style.color = "var(--fg)"; (e.currentTarget as HTMLElement).style.backgroundColor = "transparent" } }}
-                >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full shrink-0 transition-transform group-hover:scale-125"
-                    style={{ backgroundColor: link.color }}
-                  />
-                  {link.label}
-                </Link>
-              )
-            })}
-
+          <div className="flex items-center gap-1">
             <Link
               href="/for-artists"
-              className="ml-auto shrink-0 rounded-full px-4 py-2 font-bold tracking-tight text-white transition-opacity hover:opacity-90"
-              style={{ fontSize: "0.9rem", backgroundColor: "#e63946" }}
+              className="mr-2 hidden rounded-full px-4 py-2 text-sm font-bold text-white transition-opacity hover:opacity-90 sm:inline-block"
+              style={{ backgroundColor: "#e63946" }}
             >
               For Artists
             </Link>
-          </nav>
-
-          {/* Actions */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setSearchOpen(true)}
-              aria-label="Search"
-              className="p-2 rounded-full transition-colors"
-              style={{ color: "var(--fg-2)" }}
-            >
-              <Search size={17} />
+            <button onClick={() => setSearchOpen(true)} aria-label="Αναζήτηση" className={iconButton}>
+              <Search size={19} />
             </button>
-
             {mounted && (
               <button
                 onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                aria-label="Toggle theme"
-                className="p-2 rounded-full transition-colors"
-                style={{ color: "var(--fg-2)" }}
+                aria-label={theme === "dark" ? "Φωτεινό θέμα" : "Σκοτεινό θέμα"}
+                className={iconButton}
               >
-                {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+                {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
               </button>
             )}
-
-            {/* Hamburger — animated */}
             <button
-              className="min-[1160px]:hidden p-2 rounded-full flex flex-col justify-center items-center gap-[5px]"
-              style={{ color: "var(--fg-2)", width: 36, height: 36 }}
+              className={`${iconButton} lg:hidden`}
               onClick={() => setOpen((v) => !v)}
-              aria-label={open ? "Close menu" : "Open menu"}
+              aria-label={open ? "Κλείσιμο μενού" : "Μενού"}
+              aria-expanded={open}
             >
-              <span
-                className="block h-[1.5px] w-[18px] rounded-full transition-all duration-300 origin-center"
-                style={{
-                  backgroundColor: "var(--fg)",
-                  transform: open ? "translateY(6.5px) rotate(45deg)" : "none",
-                }}
-              />
-              <span
-                className="block h-[1.5px] w-[18px] rounded-full transition-all duration-300"
-                style={{
-                  backgroundColor: "var(--fg)",
-                  opacity: open ? 0 : 1,
-                  transform: open ? "scaleX(0)" : "none",
-                }}
-              />
-              <span
-                className="block h-[1.5px] w-[18px] rounded-full transition-all duration-300 origin-center"
-                style={{
-                  backgroundColor: "var(--fg)",
-                  transform: open ? "translateY(-6.5px) rotate(-45deg)" : "none",
-                }}
-              />
+              {open ? <X size={22} /> : <Menu size={22} />}
             </button>
           </div>
         </div>
       </header>
 
-      {/* Full-screen mobile menu */}
-      <div
-        className="fixed inset-0 z-40 min-[1160px]:hidden flex flex-col"
-        style={{
-          backgroundColor: "var(--bg)",
-          opacity: open ? 1 : 0,
-          pointerEvents: open ? "auto" : "none",
-          transition: "opacity 0.3s ease",
-        }}
-      >
-        {/* Top spacer (navbar height) */}
-        <div className="h-16 shrink-0" />
+      {/* Space for the fixed bar */}
+      <div className="h-14 shrink-0" aria-hidden />
 
-        {/* Nav links */}
-        <nav className="flex-1 flex flex-col justify-center px-8 gap-2 overflow-y-auto py-8">
-          {links.map((link, i) => {
+      {/* Category strip */}
+      <nav aria-label="Κατηγορίες" style={{ borderBottom: "1px solid var(--border)", backgroundColor: "var(--bg)" }}>
+        <div className="mx-auto flex h-12 max-w-[1240px] items-center gap-6 overflow-x-auto whitespace-nowrap px-4 [scrollbar-width:none] sm:px-6 lg:px-8">
+          {links.map((link) => {
             const active = pathname.startsWith(link.href)
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                onClick={() => setOpen(false)}
-                className="group flex items-center gap-4 py-3 transition-opacity"
+                aria-current={active ? "page" : undefined}
+                className="flex shrink-0 items-center gap-2 py-3 text-[17px] font-semibold uppercase tracking-[0.02em] transition-colors hover:text-[#e63946]"
                 style={{
-                  opacity: open ? 1 : 0,
-                  transform: open ? "translateY(0)" : "translateY(12px)",
-                  transition: `opacity 0.35s ease ${0.05 + i * 0.05}s, transform 0.35s ease ${0.05 + i * 0.05}s`,
-                  borderBottom: "1px solid var(--border)",
+                  fontFamily: "var(--font-condensed)",
+                  color: "var(--fg)",
+                  boxShadow: active ? `inset 0 -3px 0 ${link.color}` : undefined,
                 }}
               >
-                <span
-                  className="w-2 h-2 rounded-full shrink-0 transition-transform group-hover:scale-125"
-                  style={{ backgroundColor: link.color }}
-                />
-                <span
-                  className="font-black tracking-tight leading-none"
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: "clamp(2rem, 8vw, 3.5rem)",
-                    color: active ? link.color : "var(--fg)",
-                    transition: "color 0.2s",
-                  }}
-                >
-                  {link.label}
-                </span>
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: link.color }} />
+                {link.label}
               </Link>
             )
           })}
+        </div>
+      </nav>
 
-          <Link
-            href="/for-artists"
-            onClick={() => setOpen(false)}
-            className="group flex items-center gap-4 py-3"
-            style={{
-              opacity: open ? 1 : 0,
-              transform: open ? "translateY(0)" : "translateY(12px)",
-              transition: `opacity 0.35s ease ${0.05 + links.length * 0.05}s, transform 0.35s ease ${0.05 + links.length * 0.05}s`,
-              borderBottom: "1px solid var(--border)",
-            }}
-          >
-            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: "#e63946" }} />
-            <span
-              className="font-black tracking-tight leading-none"
+      {/* Full-screen menu (phones and tablets) */}
+      <div
+        className="fixed inset-0 z-40 flex flex-col lg:hidden"
+        style={{
+          backgroundColor: "var(--bg)",
+          opacity: open ? 1 : 0,
+          pointerEvents: open ? "auto" : "none",
+          transition: "opacity 0.25s ease",
+        }}
+        aria-hidden={!open}
+      >
+        <div className="h-14 shrink-0" />
+        <nav aria-label="Μενού" className="flex flex-1 flex-col overflow-y-auto px-6 py-6">
+          {[...links, { label: "For Artists", href: "/for-artists", color: "#e63946" }].map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              tabIndex={open ? 0 : -1}
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-4 py-3 text-[40px] font-extrabold uppercase leading-none"
               style={{
-                fontFamily: "var(--font-display)",
-                fontSize: "clamp(2rem, 8vw, 3.5rem)",
-                color: "#e63946",
+                fontFamily: "var(--font-condensed)",
+                borderBottom: "1px solid var(--border)",
+                color: link.href === "/for-artists" ? "#e63946" : "var(--fg)",
               }}
             >
-              For Artists
-            </span>
-          </Link>
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: link.color }} />
+              {link.label}
+            </Link>
+          ))}
         </nav>
-
-        {/* Bottom bar */}
-        <div
-          className="px-8 py-6 flex items-center justify-between"
-          style={{
-            borderTop: "1px solid var(--border)",
-            opacity: open ? 1 : 0,
-            transform: open ? "translateY(0)" : "translateY(8px)",
-            transition: "opacity 0.35s ease 0.35s, transform 0.35s ease 0.35s",
-          }}
-        >
-          <Logo size="sm" showTag={false} />
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => { setOpen(false); setSearchOpen(true) }}
-              className="flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-full"
-              style={{ border: "1px solid var(--border)", color: "var(--fg-2)" }}
-            >
-              <Search size={14} />
-              Search
-            </button>
-            {mounted && (
-              <button
-                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                className="p-2 rounded-full"
-                style={{ border: "1px solid var(--border)", color: "var(--fg-2)" }}
-                aria-label="Toggle theme"
-              >
-                {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-              </button>
-            )}
-          </div>
-        </div>
       </div>
     </>
   )

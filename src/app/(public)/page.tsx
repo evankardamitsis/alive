@@ -1,18 +1,15 @@
-import Image from "next/image"
 import Link from "next/link"
 import type { Metadata } from "next"
 import { getHeroPost, getPublishedPosts, getCategorySpotlights } from "@/lib/supabase/queries"
 import { formatDate, cleanExcerpt } from "@/lib/utils"
 import { CoverImage } from "@/components/article/CoverImage"
-import { ArticleCard } from "@/components/article/ArticleCard"
-import { Logo } from "@/components/Logo"
 import {
   DEFAULT_DESCRIPTION,
   pageMetadata,
   SITE_NAME,
   SITE_TAGLINE,
 } from "@/lib/metadata"
-import type { PostWithRelations } from "@/types"
+import type { Category, PostWithRelations } from "@/types"
 import { getLivePromoBanners } from "@/lib/supabase/promo-banners"
 import { PromoRails, PromoRow, inlineBannersFor } from "@/components/promo/PromoPlacements"
 import { planListingPage } from "@/lib/promo-plan"
@@ -45,212 +42,284 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 
+// Sections with their own layout; every other category gets the standard card section.
+const SPECIAL = ["interviews", "alivewith", "liveshows", "opinions", "reviews"]
+
+const container = "mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8"
+const sectionGap = "mt-12 md:mt-[72px]"
+
 export default async function HomePage() {
-  const [heroPost, recentForSidebar, liveBanners] = await Promise.all([
+  const [heroPost, recent, liveBanners] = await Promise.all([
     getHeroPost(),
     getPublishedPosts({ limit: 5 }),
     getLivePromoBanners(),
   ])
   const promos = planListingPage(inlineBannersFor(liveBanners, { type: "home" }))
 
-  const hero = heroPost ?? recentForSidebar[0] ?? null
-  const sidebarPosts = recentForSidebar
-    .filter((p) => p.id !== hero?.id)
-    .slice(0, 4)
+  const hero = heroPost ?? recent[0] ?? null
+  const nowPosts = recent.filter((p) => p.id !== hero?.id).slice(0, 4)
+  const excludeIds = [hero?.id, ...nowPosts.map((p) => p.id)].filter(Boolean) as string[]
 
-  const excludeIds = [hero?.id, ...sidebarPosts.map((p) => p.id)].filter(Boolean) as string[]
   const [latest, spotlights] = await Promise.all([
-    getPublishedPosts({ limit: 8, excludeIds }),
+    getPublishedPosts({ limit: 10, excludeIds }),
     getCategorySpotlights(5),
   ])
+  const bySlug = new Map(spotlights.map((s) => [s.category.slug, s]))
+  const interviews = bySlug.get("interviews")
+  const aliveWith = bySlug.get("alivewith")
+  const liveshows = bySlug.get("liveshows")
+  const opinions = bySlug.get("opinions")
+  const reviews = bySlug.get("reviews")
+  const others = spotlights.filter((s) => !SPECIAL.includes(s.category.slug))
+  // The lead story is often an interview: don't show it twice at the top of the page.
+  const interviewPosts = interviews?.posts.filter((p) => p.id !== hero?.id) ?? []
 
   return (
     <PromoRails left={promos.left} right={promos.right}>
       <h1 className="sr-only">Alive Magazine — μουσική, συνεντεύξεις, κριτικές, live και πολιτισμός</h1>
-      {/* ── Hero split ── */}
-      <section className="max-w-[1600px] mx-auto px-3 sm:px-4 pt-4 sm:pt-6 pb-6 sm:pb-8">
-        <div
-          className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-0 overflow-hidden rounded-2xl"
-          style={{ border: "1px solid var(--border)" }}
-        >
-          {hero && <HeroCard post={hero} />}
 
-          <div
-            className="lg:border-l border-t"
-            style={{ borderColor: "var(--border)" }}
-          >
-            {/* Masthead — desktop only */}
-            <div className="hidden lg:flex px-6 py-7 flex-col gap-2" style={{
-              borderBottom: "1px solid var(--border)",
-              background: "linear-gradient(135deg, var(--bg-3) 0%, var(--bg-2) 100%)",
-            }}>
-              <p className="text-[10px] font-semibold tracking-[0.25em] uppercase" style={{ color: "var(--fg-3)" }}>
-                Keep the curiosity
-              </p>
-              <Logo size="lg" showTag={false} />
-            </div>
+      {/* ── Lead story + "Τώρα" ── */}
+      <div className={`${container} pt-5 md:pt-8`}>
+        <section className="grid gap-5 md:gap-8 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
+          {hero && <LeadStory post={hero} />}
+          {nowPosts.length > 0 && (
+            <aside aria-labelledby="now-h" className="min-w-0">
+              <div className="flex items-baseline justify-between pt-2.5" style={{ borderTop: "5px solid var(--fg)" }}>
+                <h2 id="now-h" className="text-[30px] font-extrabold uppercase leading-none" style={{ fontFamily: "var(--font-condensed)" }}>
+                  Τώρα
+                </h2>
+              </div>
+              {nowPosts.map((post) => (
+                <ListRow key={post.id} post={post} thumb="lg" />
+              ))}
+            </aside>
+          )}
+        </section>
 
-            {/* Sidebar cards — 2-col on mobile, stacked on desktop */}
-            <div className="grid grid-cols-2 lg:block">
-              {sidebarPosts.map((post, i) => (
-                <SidebarCard key={post.id} post={post} last={i === sidebarPosts.length - 1} index={i} />
+        {/* ── Latest ── */}
+        {latest.length > 0 && (
+          <section aria-labelledby="latest-h" className={sectionGap}>
+            <SectionHeader id="latest-h" title="Τελευταία" />
+            <div className="grid grid-cols-1 gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+              {latest.slice(0, 4).map((post) => (
+                <Card key={post.id} post={post} />
               ))}
             </div>
-          </div>
-        </div>
-      </section>
+            {latest.length > 4 && (
+              <div
+                className="mt-7 grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-x-6"
+                style={{ borderTop: "3px solid var(--fg)" }}
+              >
+                {latest.slice(4).map((post) => (
+                  <ListRow key={post.id} post={post} />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
-      <PromoRow row={promos.feed[0]} className="max-w-[1600px] mx-auto px-4 sm:px-6 pb-10" />
+        <PromoRow row={promos.feed[0]} className={sectionGap} />
+      </div>
 
-      {/* ── Latest ── */}
-      {latest.length > 0 && (
-        <section className="max-w-[1600px] mx-auto px-4 sm:px-6 pb-12">
-          <SectionLabel label="Latest" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {latest.map((post) => (
-              <ArticleCard key={post.id} post={post} />
-            ))}
-          </div>
-        </section>
+      {/* ── Interviews: dark band ── */}
+      {interviews && interviewPosts.length > 0 && (
+        <InterviewsBand category={interviews.category} posts={interviewPosts} />
       )}
 
-      {latest.length > 0 && (
-        <PromoRow row={promos.feed[1]} className="max-w-[1600px] mx-auto px-4 sm:px-6 pb-12" />
-      )}
+      <div className={container}>
+        {/* ── (A) Live With: swipe row ── */}
+        {aliveWith && (
+          <section aria-labelledby="alw-h" className={sectionGap}>
+            <SectionHeader id="alw-h" title={aliveWith.category.name} href={`/${aliveWith.category.slug}`} />
+            {aliveWith.category.description && (
+              <p className="-mt-2 mb-5 text-[15px]" style={{ color: "var(--fg-2)" }}>
+                {aliveWith.category.description}
+              </p>
+            )}
+            <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 sm:scroll-px-0 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:px-0">
+              {aliveWith.posts.map((post) => (
+                <PortraitCard key={post.id} post={post} />
+              ))}
+            </div>
+          </section>
+        )}
 
-      {/* ── Category spotlights ── */}
-      {spotlights.map(({ category, posts }, sectionIndex) => (
-        <section key={category.id} className="max-w-[1600px] mx-auto px-4 sm:px-6 pb-12">
-          <SectionLabel label={category.name} href={`/${category.slug}`} color={category.color ?? undefined} />
+        <PromoRow row={promos.feed[1]} className={sectionGap} />
 
-          {posts.length > 0 && (
-            <>
-              {/* Mobile: feature + 2×2 grid */}
-              <div className="md:hidden">
-                <ArticleCard post={posts[0]} variant="featured" priority={false} />
-                <div className="grid grid-cols-2 gap-4">
-                  {posts.slice(1, 5).map((post) => (
-                    <ArticleCard key={post.id} post={post} />
-                  ))}
-                </div>
+        {/* ── Liveshows ── */}
+        {liveshows && (
+          <section aria-labelledby="live-h" className={sectionGap}>
+            <SectionHeader
+              id="live-h"
+              title={<>Live<span style={{ color: "#e63946" }}>!</span></>}
+              href={`/${liveshows.category.slug}`}
+              linkLabel="Όλα τα live →"
+            />
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-x-6">
+              {liveshows.posts.map((post) => (
+                <ListRow key={post.id} post={post} showExcerpt />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ── Opinions + Reviews ── */}
+        {(opinions || reviews) && (
+          <div className={`${sectionGap} flex flex-wrap gap-x-10 gap-y-12`}>
+            {opinions && (
+              <section aria-labelledby="op-h" className="min-w-0 flex-[1_1_420px]">
+                <SectionHeader id="op-h" title={opinions.category.name} href={`/${opinions.category.slug}`} color={opinions.category.color} />
+                {opinions.posts.map((post, i) => (
+                  <NumberedRow key={post.id} post={post} n={i + 1} />
+                ))}
+              </section>
+            )}
+            {reviews && (
+              <section aria-labelledby="rev-h" className="min-w-0 flex-[1_1_420px]">
+                <SectionHeader id="rev-h" title={reviews.category.name} href={`/${reviews.category.slug}`} color={reviews.category.color} />
+                {reviews.posts.map((post) => (
+                  <ListRow key={post.id} post={post} thumb="square" showAuthor />
+                ))}
+              </section>
+            )}
+          </div>
+        )}
+
+        <PromoRow row={promos.feed[2]} className={sectionGap} />
+
+        {/* ── Every other category ── */}
+        {others.map(({ category, posts }, i) => (
+          <div key={category.id}>
+            <section aria-labelledby={`cat-${category.slug}`} className={sectionGap}>
+              <SectionHeader
+                id={`cat-${category.slug}`}
+                title={category.name}
+                href={`/${category.slug}`}
+                color={category.color}
+              />
+              <div className="grid grid-cols-1 gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+                {posts.slice(0, 4).map((post) => (
+                  <Card key={post.id} post={post} />
+                ))}
               </div>
-
-              {/* Desktop: horizontal feature + 3-card row */}
-              <div className="hidden md:block">
-                <Link
-                  href={`/${posts[0].category.slug}/${posts[0].slug}`}
-                  className="group grid grid-cols-2 gap-6 mb-6 pb-6"
-                  style={{ borderBottom: "1px solid var(--border)" }}
-                >
-                  {posts[0].cover_image_url && (
-                    <div className="relative overflow-hidden rounded-xl" style={{ aspectRatio: "16/9" }}>
-                      <CoverImage
-                        src={posts[0].cover_image_url}
-                        alt={posts[0].cover_image_alt ?? posts[0].title}
-                        sizes="50vw"
-                        className="transition-transform duration-500 group-hover:scale-[1.02]"
-                      />
-                    </div>
-                  )}
-                  <div className="flex flex-col justify-center">
-                    <CategoryPill category={posts[0].category} />
-                    <h3
-                      className="mt-4 text-2xl xl:text-3xl font-bold leading-tight group-hover:opacity-70 transition-opacity"
-                      style={{ fontFamily: "var(--font-display)", color: "var(--fg)" }}
-                    >
-                      {posts[0].title}
-                    </h3>
-                    {cleanExcerpt(posts[0].excerpt) && (
-                      <p className="mt-3 text-sm leading-relaxed line-clamp-3" style={{ color: "var(--fg-2)" }}>
-                        {cleanExcerpt(posts[0].excerpt)}
-                      </p>
-                    )}
-                    <p className="mt-4 text-xs" style={{ color: "var(--fg-3)" }}>
-                      {formatDate(posts[0].published_at!)}
-                    </p>
-                  </div>
-                </Link>
-
-                {posts.slice(1, 4).length > 0 && (
-                  <div className="grid grid-cols-3 gap-6">
-                    {posts.slice(1, 4).map((post) => (
-                      <ArticleCard key={post.id} post={post} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-          {sectionIndex % 2 === 1 && sectionIndex < spotlights.length - 1 && (
-            <PromoRow row={promos.feed[2 + Math.floor(sectionIndex / 2)]} className="mt-12" />
-          )}
-        </section>
-      ))}
+            </section>
+            {i % 2 === 1 && i < others.length - 1 && <PromoRow row={promos.feed[3 + Math.floor(i / 2)]} className={sectionGap} />}
+          </div>
+        ))}
+      </div>
     </PromoRails>
   )
 }
 
-function SectionLabel({ label, href, color }: { label: string; href?: string; color?: string }) {
+/* ───────────────────────── Pieces ───────────────────────── */
+
+function postHref(post: PostWithRelations) {
+  return `/${post.category.slug}/${post.slug}`
+}
+
+function Kicker({ post, onDark }: { post: PostWithRelations; onDark?: boolean }) {
   return (
-    <div className="flex items-center gap-4 mb-6">
-      {color && <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />}
-      {href ? (
-        <Link
-          href={href}
-          className="text-xs font-bold tracking-[0.2em] uppercase hover:opacity-60 transition-opacity"
-          style={{ color: "var(--fg-3)" }}
-        >
-          {label}
-        </Link>
-      ) : (
-        <h2 className="text-xs font-bold tracking-[0.2em] uppercase" style={{ color: "var(--fg-3)" }}>
-          {label}
-        </h2>
-      )}
-      <div className="flex-1 h-px" style={{ backgroundColor: "var(--border)" }} />
+    <div
+      className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em]"
+      style={{ color: onDark ? "var(--band-fg-2)" : "var(--fg-2)" }}
+    >
+      <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ backgroundColor: post.category.color ?? "#e63946" }} />
+      <span className="truncate">
+        {post.category.name} · {formatDate(post.published_at!)}
+      </span>
+    </div>
+  )
+}
+
+/** A heavy rule, a big condensed title and an optional "see all" link. */
+function SectionHeader({
+  id,
+  title,
+  href,
+  color,
+  linkLabel = "Όλα →",
+  onDark,
+}: {
+  id: string
+  title: React.ReactNode
+  href?: string
+  color?: string | null
+  linkLabel?: string
+  onDark?: boolean
+}) {
+  return (
+    <div
+      className="mb-5 flex items-baseline justify-between gap-3 pt-2.5"
+      style={{ borderTop: `6px solid ${color ?? (onDark ? "var(--band-fg)" : "var(--fg)")}` }}
+    >
+      <h2
+        id={id}
+        className="text-[40px] font-extrabold uppercase leading-none md:text-[60px]"
+        style={{ fontFamily: "var(--font-condensed)" }}
+      >
+        {title}
+      </h2>
       {href && (
-        <Link
-          href={href}
-          className="text-[10px] font-medium tracking-wider uppercase hover:opacity-60 transition-opacity"
-          style={{ color: "var(--fg-3)" }}
-        >
-          See all →
+        <Link href={href} className="shrink-0 text-[13px] font-bold uppercase tracking-[0.06em] hover:text-[#e63946]">
+          {linkLabel}
         </Link>
       )}
     </div>
   )
 }
 
-function HeroCard({ post }: { post: PostWithRelations }) {
-  const href = `/${post.category.slug}/${post.slug}`
-  // Phones: the photo at its own shape with the text below, so nothing is cropped.
-  // From 768px: a tall card with the text over the photo.
+/** A cover photo frame: the whole photo, never cropped (see CoverImage). */
+function Cover({
+  post,
+  className,
+  sizes,
+  priority,
+}: {
+  post: PostWithRelations
+  className: string
+  sizes: string
+  priority?: boolean
+}) {
   return (
-    <Link href={href} className="group relative block overflow-hidden md:min-h-[520px]">
-      {post.cover_image_url ? (
-        <Image
+    <div className={`relative overflow-hidden ${className}`} style={{ backgroundColor: "var(--bg-2)" }}>
+      {post.cover_image_url && (
+        <CoverImage
           src={post.cover_image_url}
           alt={post.cover_image_alt ?? post.title}
-          width={1280}
-          height={720}
-          sizes="(max-width: 1024px) 100vw, 66vw"
-          className="block h-auto max-h-[75svh] w-full object-cover transition-transform duration-700 group-hover:scale-[1.02] md:absolute md:inset-0 md:h-full md:max-h-none"
-          style={{ objectPosition: "center 20%" }}
-          priority
+          sizes={sizes}
+          priority={priority}
+          className="transition-transform duration-500 group-hover:scale-[1.03]"
         />
-      ) : (
-        <div className="absolute inset-0 hidden md:block" style={{ backgroundColor: "var(--bg-2)" }} />
       )}
-      <div className="absolute inset-0 hidden bg-gradient-to-t from-black/75 via-black/20 to-transparent md:block" />
-      <div className="relative p-5 md:absolute md:bottom-0 md:left-0 md:right-0 md:p-8">
-        <CategoryPill category={post.category} />
+    </div>
+  )
+}
+
+function LeadStory({ post }: { post: PostWithRelations }) {
+  const excerpt = cleanExcerpt(post.excerpt)
+  return (
+    <Link href={postHref(post)} className="group block min-w-0">
+      <Cover post={post} className="aspect-[3/2]" sizes="(max-width: 1024px) 100vw, 760px" priority />
+      <div className="pt-3.5" style={{ borderTop: "5px solid #e63946" }}>
+        <span
+          className="inline-block px-2 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-black"
+          style={{ backgroundColor: post.category.color ?? "#e63946" }}
+        >
+          {post.category.name}
+        </span>
         <h2
-          className="mt-2 text-xl md:text-3xl font-bold leading-tight line-clamp-3 text-[var(--fg)] md:text-white"
-          style={{ fontFamily: "var(--font-display)" }}
+          className="mt-3 text-[40px] font-extrabold uppercase leading-[0.95] tracking-[-0.01em] transition-colors group-hover:text-[#e63946] md:text-[64px] lg:text-[72px]"
+          style={{ fontFamily: "var(--font-condensed)" }}
         >
           {post.title}
         </h2>
-        <p className="mt-2 text-sm text-[var(--fg-3)] md:text-white/60">
+        {excerpt && (
+          <p className="mt-3 max-w-[60ch] text-[17px] leading-normal" style={{ color: "var(--fg-2)" }}>
+            {excerpt}
+          </p>
+        )}
+        <p className="mt-2.5 text-[13px]" style={{ color: "var(--fg-3)" }}>
+          {post.author.show_on_site !== false && <>{post.author.name} · </>}
           {formatDate(post.published_at!)}
         </p>
       </div>
@@ -258,53 +327,157 @@ function HeroCard({ post }: { post: PostWithRelations }) {
   )
 }
 
-function SidebarCard({ post, last, index }: { post: PostWithRelations; last: boolean; index: number }) {
-  const href = `/${post.category.slug}/${post.slug}`
-  const isLeftCol = index % 2 === 0
-  const isLastRow = index >= 2
+function Card({ post }: { post: PostWithRelations }) {
+  const excerpt = cleanExcerpt(post.excerpt)
   return (
-    <Link
-      href={href}
-      className={`group flex flex-col gap-3 p-4 transition-colors lg:flex-row lg:gap-4 lg:p-5 ${last ? "" : "lg:border-b"}`}
-      style={{
-        borderColor: "var(--border)",
-        borderBottom: isLastRow ? "none" : "1px solid var(--border)",
-        borderRight: isLeftCol ? "1px solid var(--border)" : "none",
-      }}
-    >
-      {post.cover_image_url && (
-        <div className="relative w-full aspect-video lg:w-20 lg:h-20 lg:aspect-auto rounded-lg overflow-hidden shrink-0">
-          <CoverImage
-            src={post.cover_image_url}
-            alt={post.cover_image_alt ?? post.title}
-            sizes="(max-width: 1024px) 50vw, 80px"
-          />
-        </div>
+    <Link href={postHref(post)} className="group block min-w-0">
+      <Cover post={post} className="aspect-[16/10]" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px" />
+      <div className="mt-3">
+        <Kicker post={post} />
+      </div>
+      <h3 className="mt-1.5 text-[19px] font-bold leading-tight tracking-[-0.01em] transition-colors group-hover:text-[#e63946]">
+        {post.title}
+      </h3>
+      {excerpt && (
+        <p className="mt-1.5 line-clamp-2 text-sm leading-normal" style={{ color: "var(--fg-2)" }}>
+          {excerpt}
+        </p>
       )}
-      <div className="flex-1 min-w-0">
-        <CategoryPill category={post.category} small />
-        <h3
-          className="mt-1.5 text-sm font-semibold leading-snug line-clamp-3 group-hover:opacity-70 transition-opacity"
-          style={{ color: "var(--fg)" }}
-        >
+    </Link>
+  )
+}
+
+/** Thumbnail + headline row, the dense list format. */
+function ListRow({
+  post,
+  thumb = "sm",
+  showExcerpt,
+  showAuthor,
+}: {
+  post: PostWithRelations
+  thumb?: "sm" | "lg" | "square"
+  showExcerpt?: boolean
+  showAuthor?: boolean
+}) {
+  const size = thumb === "lg" ? "w-[104px] h-[78px]" : thumb === "square" ? "w-[72px] h-[72px]" : "w-[88px] h-[66px]"
+  const excerpt = showExcerpt ? cleanExcerpt(post.excerpt) : ""
+  return (
+    <Link href={postHref(post)} className="group flex gap-3.5 py-3.5" style={{ borderBottom: "1px solid var(--border)" }}>
+      <Cover post={post} className={`${size} shrink-0`} sizes="120px" />
+      <div className="min-w-0">
+        {showAuthor ? (
+          <p className="text-xs" style={{ color: "var(--fg-3)" }}>
+            {post.author.show_on_site !== false && <>{post.author.name} · </>}
+            {formatDate(post.published_at!)}
+          </p>
+        ) : (
+          <Kicker post={post} />
+        )}
+        <h3 className="mt-1 line-clamp-3 text-base font-bold leading-snug transition-colors group-hover:text-[#e63946]">
           {post.title}
         </h3>
-        <p className="mt-1.5 text-xs" style={{ color: "var(--fg-3)" }}>
-          {formatDate(post.published_at!)}
-        </p>
+        {excerpt && (
+          <p className="mt-1 line-clamp-2 text-sm" style={{ color: "var(--fg-2)" }}>
+            {excerpt}
+          </p>
+        )}
       </div>
-
     </Link>
   )
 }
 
-function CategoryPill({ category, small }: { category: PostWithRelations["category"]; small?: boolean }) {
+function NumberedRow({ post, n }: { post: PostWithRelations; n: number }) {
   return (
-    <span
-      className={`inline-block rounded-full font-semibold uppercase tracking-wider text-black ${small ? "px-2 py-0.5 text-[10px]" : "px-3 py-1 text-xs"}`}
-      style={{ backgroundColor: category.color ?? "#e63946" }}
+    <Link href={postHref(post)} className="group flex gap-4 py-4" style={{ borderBottom: "1px solid var(--border)" }}>
+      <span
+        aria-hidden
+        className="w-8 shrink-0 text-[40px] font-extrabold leading-[0.9]"
+        style={{ fontFamily: "var(--font-condensed)", color: post.category.color ?? "var(--fg-3)" }}
+      >
+        {String(n).padStart(2, "0")}
+      </span>
+      <div className="min-w-0">
+        <h3 className="text-lg font-bold leading-snug transition-colors group-hover:text-[#e63946]">{post.title}</h3>
+        <p className="mt-1 text-[13px]" style={{ color: "var(--fg-3)" }}>
+          {formatDate(post.published_at!)}
+        </p>
+      </div>
+    </Link>
+  )
+}
+
+function PortraitCard({ post }: { post: PostWithRelations }) {
+  return (
+    <Link href={postHref(post)} className="group block w-[72%] shrink-0 snap-start sm:w-[232px]">
+      <div className="relative">
+        <Cover post={post} className="aspect-[3/4]" sizes="(max-width: 640px) 72vw, 232px" />
+        <span
+          className="absolute bottom-3.5 left-3.5 px-2 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-black"
+          style={{ backgroundColor: post.category.color ?? "#06d6a0" }}
+        >
+          {post.category.name}
+        </span>
+      </div>
+      <h3
+        className="mt-2.5 text-2xl font-extrabold uppercase leading-[1.05] transition-colors group-hover:text-[#e63946]"
+        style={{ fontFamily: "var(--font-condensed)" }}
+      >
+        {post.title}
+      </h3>
+      <p className="mt-1 text-[13px]" style={{ color: "var(--fg-3)" }}>
+        {formatDate(post.published_at!)}
+      </p>
+    </Link>
+  )
+}
+
+function InterviewsBand({ category, posts }: { category: Category; posts: PostWithRelations[] }) {
+  const [feature, ...rest] = posts
+  const featureExcerpt = cleanExcerpt(feature.excerpt)
+  return (
+    <section
+      aria-labelledby="int-h"
+      className={`${sectionGap} py-12 md:py-[72px]`}
+      style={{ backgroundColor: "var(--band)", color: "var(--band-fg)" }}
     >
-      {category.name}
-    </span>
+      <div className={container}>
+        <SectionHeader id="int-h" title={category.name} href={`/${category.slug}`} color={category.color} onDark />
+        <div className="flex flex-wrap gap-8">
+          <Link href={postHref(feature)} className="group block min-w-0 flex-[1_1_420px]">
+            <Cover post={feature} className="aspect-[4/3]" sizes="(max-width: 1024px) 100vw, 600px" />
+            <h3
+              className="mt-4 text-[34px] font-extrabold uppercase leading-none transition-colors group-hover:text-[#ff6b75] md:text-[52px]"
+              style={{ fontFamily: "var(--font-condensed)" }}
+            >
+              {feature.title}
+            </h3>
+            {featureExcerpt && (
+              <p className="mt-2.5 text-[17px] leading-normal" style={{ color: "var(--band-fg-2)" }}>
+                {featureExcerpt}
+              </p>
+            )}
+            <p className="mt-2.5 text-[13px]" style={{ color: "var(--band-fg-2)" }}>
+              {feature.author.show_on_site !== false && <>{feature.author.name} · </>}
+              {formatDate(feature.published_at!)}
+            </p>
+          </Link>
+          {rest.length > 0 && (
+            <div className="grid min-w-0 flex-[1_1_360px] grid-cols-2 content-start gap-x-[18px] gap-y-6">
+              {rest.slice(0, 4).map((post) => (
+                <Link key={post.id} href={postHref(post)} className="group block min-w-0">
+                  <Cover post={post} className="aspect-square" sizes="(max-width: 640px) 50vw, 280px" />
+                  <h3 className="mt-2.5 line-clamp-3 text-[17px] font-extrabold leading-tight transition-colors group-hover:text-[#ff6b75]">
+                    {post.title}
+                  </h3>
+                  <p className="mt-1 text-[13px]" style={{ color: "var(--band-fg-2)" }}>
+                    {formatDate(post.published_at!)}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
   )
 }

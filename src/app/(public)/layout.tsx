@@ -62,7 +62,7 @@ export default async function PublicLayout({ children }: { children: React.React
     <>
       <JsonLd data={jsonLd} />
       <Navbar sections={sections} />
-      <main className="flex-1 pt-16">{children}</main>
+      <main className="flex-1">{children}</main>
       <Footer sections={sections} />
       <PageviewTracker />
       {takeovers.length > 0 && (

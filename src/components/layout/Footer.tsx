@@ -1,113 +1,70 @@
 import Link from "next/link"
-import { Logo } from "@/components/Logo"
+
+const SECTIONS = [
+  { label: "Culture", slug: "culture" },
+  { label: "Opinions", slug: "opinions" },
+  { label: "Liveshows", slug: "liveshows" },
+  { label: "(A) Live With", slug: "alivewith" },
+  { label: "Reviews", slug: "reviews" },
+  { label: "Spotlight", slug: "spotlight" },
+  { label: "Interviews", slug: "interviews" },
+]
 
 /** `sections`: slugs of the categories that exist (see Navbar). */
 export function Footer({ sections }: { sections: string[] | null }) {
+  const links = SECTIONS.filter((s) => !sections || sections.includes(s.slug))
   return (
-    <footer
-      style={{
-        borderTop: "1px solid var(--border)",
-        backgroundColor: "var(--bg-2)",
-      }}
-    >
-      <div className="mx-auto max-w-[1600px] px-4 sm:px-6 py-10">
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
-          <div className="col-span-2 md:col-span-1">
-            <Logo size="md" />
-            <p className="mt-3 text-sm leading-relaxed" style={{ color: "var(--fg-2)" }}>
-              Το πρώτο community-first μουσικό blog στην Ελλάδα.
-            </p>
+    <footer className="mt-16 md:mt-24" style={{ backgroundColor: "var(--band)", color: "var(--band-fg)" }}>
+      <div className="mx-auto flex max-w-[1240px] flex-wrap justify-between gap-10 px-4 pt-12 pb-8 sm:px-6 lg:px-8">
+        <div className="min-w-0 flex-[1_1_280px]">
+          <div
+            className="text-[64px] font-black leading-[0.9] tracking-[-0.05em]"
+            style={{ fontFamily: "var(--font-urbanist)" }}
+          >
+            alive<span style={{ color: "#e63946" }}>.</span>
           </div>
-
-          <div>
-            <h3 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--fg-3)" }}>
-              Sections
-            </h3>
-            <ul className="space-y-2.5">
-              {["Spotlight", "Interviews", "Reviews", "Opinions", "Liveshows", "Culture"]
-                .filter((s) => !sections || sections.includes(s.toLowerCase()))
-                .map((s) => (
-                  <li key={s}>
-                    <Link
-                      href={`/${s.toLowerCase()}`}
-                      className="text-sm transition-opacity hover:opacity-50"
-                      style={{ color: "var(--fg-2)" }}
-                    >
-                      {s}
-                    </Link>
-                  </li>
-                ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--fg-3)" }}>
-              About
-            </h3>
-            <ul className="space-y-2.5">
-              {[
-                { label: "For Artists", href: "/for-artists" },
-                { label: "Contact", href: "/contact" },
-                { label: "Privacy", href: "/privacy" },
-              ].map((l) => (
-                <li key={l.href}>
-                  <Link
-                    href={l.href}
-                    className="text-sm transition-opacity hover:opacity-50"
-                    style={{ color: "var(--fg-2)" }}
-                  >
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--fg-3)" }}>
-              Follow
-            </h3>
-            <ul className="space-y-2.5">
-              {[
-                {
-                  label: "Instagram",
-                  href: "https://www.instagram.com/alivemusicmag/",
-                },
-              ].map((l) => (
-                <li key={l.href}>
-                  <a
-                    href={l.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm transition-opacity hover:opacity-50"
-                    style={{ color: "var(--fg-2)" }}
-                  >
-                    {l.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <p className="mt-3 max-w-sm text-[15px] leading-relaxed" style={{ color: "var(--band-fg-2)" }}>
+            Keep the curiosity ALIVE. Το πρώτο community-first μουσικό blog στην Ελλάδα.
+          </p>
         </div>
 
-        <div
-          className="mt-10 pt-6 flex flex-wrap items-center justify-between gap-3 text-xs"
-          style={{ borderTop: "1px solid var(--border)", color: "var(--fg-3)" }}
-        >
-          <span>© {new Date().getFullYear()} Alive Magazine</span>
-          <span>
-            Designed with ❤️ by{" "}
-            <a
-              href="https://belowthefold.gr"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-opacity hover:opacity-60"
-              style={{ color: "var(--fg-2)" }}
+        <nav aria-label="Ενότητες" className="grid min-w-0 flex-[1_1_280px] grid-cols-2 content-start gap-x-6 gap-y-2.5">
+          {links.map((s) => (
+            <Link
+              key={s.slug}
+              href={`/${s.slug}`}
+              className="text-[19px] font-semibold uppercase transition-colors hover:text-[#ff6b75]"
+              style={{ fontFamily: "var(--font-condensed)" }}
             >
-              Below The Fold
-            </a>
-          </span>
+              {s.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex min-w-0 flex-[1_1_200px] flex-col gap-2.5 text-[15px]">
+          <Link href="/for-artists" className="font-bold" style={{ color: "#ff6b75" }}>
+            For Artists →
+          </Link>
+          <Link href="/contact" className="hover:underline">Επικοινωνία</Link>
+          <Link href="/privacy" className="hover:underline">Απόρρητο</Link>
+          <a href="https://www.instagram.com/alivemusicmag/" target="_blank" rel="noopener noreferrer" className="hover:underline">
+            Instagram
+          </a>
+          <a href="/feed.xml" className="hover:underline">RSS</a>
         </div>
+      </div>
+
+      <div
+        className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs sm:px-6 lg:px-8"
+        style={{ borderTop: "1px solid var(--band-line)", color: "var(--band-fg-2)" }}
+      >
+        <span>© {new Date().getFullYear()} Alive Magazine</span>
+        <span>
+          Designed by{" "}
+          <a href="https://belowthefold.gr" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+            Below The Fold
+          </a>
+        </span>
       </div>
     </footer>
   )

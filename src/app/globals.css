@@ -3,6 +3,7 @@
 @theme {
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-display-sans), system-ui, sans-serif;
+  --font-condensed: var(--font-fira-condensed), var(--font-display-sans), system-ui, sans-serif;
 
   --color-red: #e63946;
   --color-spotlight: #e63946;
@@ -22,6 +23,11 @@
   --fg-2:      #555555;
   --fg-3:      #999999;
   --border:    #E2E1DC;
+  /* Dark bands (header, interviews, footer) */
+  --band:      #111111;
+  --band-fg:   #FAFAF8;
+  --band-fg-2: #CFCFCB;
+  --band-line: #2C2C2A;
   /* Chart series (validated colour-blind safe, in this order) + status */
   --viz-1:     #2a78d6;
   --viz-2:     #eb6834;
@@ -40,6 +46,10 @@
   --fg-2:      #B8B8B4;
   --fg-3:      #6A6A66;
   --border:    #2C2C2A;
+  --band:      #1A1A1A;
+  --band-fg:   #F2F2F0;
+  --band-fg-2: #C4C4C0;
+  --band-line: #333331;
   --viz-1:     #3987e5;
   --viz-2:     #d95926;
   --viz-3:     #199e70;
