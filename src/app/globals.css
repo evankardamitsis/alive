@@ -71,7 +71,7 @@ body {
 /* ── Article prose ── */
 .article-content { max-width: 68ch; width: 100%; }
 .article-content * { overflow-wrap: break-word; word-break: break-word; min-width: 0; }
-.article-content h2 { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; margin-top: 2rem; margin-bottom: 0.75rem; color: var(--fg); }
+.article-content h2 { font-family: var(--font-condensed); font-size: 1.75rem; font-weight: 800; line-height: 1.05; letter-spacing: -0.005em; margin-top: 2rem; margin-bottom: 0.75rem; color: var(--fg); }
 .article-content h3 { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em; margin-top: 1.75rem; margin-bottom: 0.65rem; color: var(--fg); }
 .article-content p  { font-size: 1rem; line-height: 1.85; margin-bottom: 1.35rem; color: var(--fg-2); }
 .article-content a  { color: var(--color-red); text-decoration: underline; text-underline-offset: 3px; }
@@ -101,7 +101,7 @@ body {
 .prose-editor p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--fg-3); pointer-events: none; float: left; height: 0; }
 
 @media (min-width: 768px) {
-  .article-content h2 { font-size: 1.5rem; margin-top: 2.5rem; margin-bottom: 0.9rem; }
+  .article-content h2 { font-size: 2.25rem; margin-top: 2.5rem; margin-bottom: 0.9rem; }
   .article-content h3 { font-size: 1.15rem; margin-top: 2rem; margin-bottom: 0.75rem; }
   .article-content p  { font-size: 1.1rem; }
   .article-content ul, .article-content ol { font-size: 1.05rem; }

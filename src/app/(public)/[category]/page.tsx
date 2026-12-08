@@ -9,7 +9,7 @@ import {
   getPostBySlug,
   countPublishedPosts,
 } from "@/lib/supabase/queries"
-import { ArticleCard } from "@/components/article/ArticleCard"
+import { Card, LeadStory, ListRow, SectionHeader, container, sectionGap } from "@/components/editorial/Blocks"
 import { pageMetadata } from "@/lib/metadata"
 import { JsonLd } from "@/components/JsonLd"
 import { getSiteUrl, siteUrl } from "@/lib/site"
@@ -103,6 +103,9 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const featured = page === 1 ? (featuredPost ?? recent[0] ?? null) : null
   const rest = recent.filter((p) => p.id !== featured?.id)
   const posts = featured ? [featured, ...rest] : rest
+  // Page 1: four rows beside the featured story, the rest in the grid.
+  const side = featured ? rest.slice(0, 4) : []
+  const grid = featured ? rest.slice(4) : rest
   const pageUrl = siteUrl(pageHref(cat.slug, page))
   const jsonLd = {
     "@context": "https://schema.org",
@@ -145,58 +148,72 @@ export default async function CategoryPage({ params, searchParams }: Props) {
     <PromoRails left={promos.left} right={promos.right}>
       <JsonLd data={jsonLd} />
       {/* ── Category header ── */}
-      <div className="border-b" style={{ borderColor: "var(--border)" }}>
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 xl:px-12 py-8">
-          <div
-            className="inline-block w-10 h-1 rounded-full mb-5"
-            style={{ backgroundColor: cat.color ?? "#e63946" }}
-          />
+      <header className={`${container} pt-6 md:pt-10`}>
+        <div className="pt-3" style={{ borderTop: `8px solid ${cat.color ?? "#e63946"}` }}>
           <h1
-            className="text-3xl sm:text-4xl xl:text-6xl font-black tracking-tight leading-none"
-            style={{ fontFamily: "var(--font-display)", color: "var(--fg)" }}
+            className="text-[56px] font-extrabold uppercase leading-[0.9] tracking-[-0.01em] md:text-[96px]"
+            style={{ fontFamily: "var(--font-condensed)" }}
           >
             {cat.name}
           </h1>
           {cat.description && (
-            <p className="mt-3 text-lg max-w-xl" style={{ color: "var(--fg-2)" }}>
+            <p className="mt-3 max-w-2xl text-lg leading-normal" style={{ color: "var(--fg-2)" }}>
               {cat.description}
             </p>
           )}
-          <p className="mt-4 text-xs font-medium uppercase tracking-widest" style={{ color: "var(--fg-3)" }}>
-            {total} {total === 1 ? "article" : "articles"}
+          <p className="mt-3 text-xs font-bold uppercase tracking-[0.12em]" style={{ color: "var(--fg-3)" }}>
+            {total} {total === 1 ? "άρθρο" : "άρθρα"}
             {page > 1 && ` · Σελίδα ${page} από ${totalPages}`}
           </p>
         </div>
-      </div>
+      </header>
 
       {/* ── Posts ── */}
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 xl:px-12 py-8 pb-16">
+      <div className={`${container} pt-8 md:pt-10`}>
         {posts.length === 0 ? (
-          <p style={{ color: "var(--fg-3)" }}>No articles in this category yet.</p>
+          <p style={{ color: "var(--fg-3)" }}>Δεν υπάρχουν ακόμα άρθρα σε αυτή την ενότητα.</p>
         ) : (
           <>
-            {/* Featured — split hero style */}
+            {/* Page 1: the featured story next to the newest few */}
             {featured && (
-              <div className="mb-12">
-                <ArticleCard post={featured} variant="featured" />
-              </div>
+              <section className="grid gap-5 md:gap-8 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
+                <LeadStory post={featured} />
+                {side.length > 0 && (
+                  <aside aria-labelledby="recent-h" className="min-w-0">
+                    <div className="pt-2.5" style={{ borderTop: "5px solid var(--fg)" }}>
+                      <h2
+                        id="recent-h"
+                        className="text-[30px] font-extrabold uppercase leading-none"
+                        style={{ fontFamily: "var(--font-condensed)" }}
+                      >
+                        Πρόσφατα
+                      </h2>
+                    </div>
+                    {side.map((post) => (
+                      <ListRow key={post.id} post={post} thumb="lg" />
+                    ))}
+                  </aside>
+                )}
+              </section>
             )}
 
-            <PromoRow row={promos.feed[0]} className="mb-12" />
+            {featured && <PromoRow row={promos.feed[0]} className={sectionGap} />}
 
-            {/* Grid */}
-            {rest.length > 0 && (
-              <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {rest.map((post, i) => {
-                  const promoSlot = (i + 1) % PROMO_EVERY === 0 && i < rest.length - 1 ? (i + 1) / PROMO_EVERY : null
-                  return (
-                    <Fragment key={post.id}>
-                      <ArticleCard post={post} />
-                      {promoSlot !== null && <PromoRow row={promos.feed[promoSlot]} className="col-span-full" />}
-                    </Fragment>
-                  )
-                })}
-              </div>
+            {grid.length > 0 && (
+              <section aria-labelledby={featured ? "all-h" : undefined} className={featured ? sectionGap : ""}>
+                {featured && <SectionHeader id="all-h" title="Όλα τα άρθρα" color={cat.color} />}
+                <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+                  {grid.map((post, i) => {
+                    const promoSlot = (i + 1) % PROMO_EVERY === 0 && i < grid.length - 1 ? (i + 1) / PROMO_EVERY : null
+                    return (
+                      <Fragment key={post.id}>
+                        <Card post={post} />
+                        {promoSlot !== null && <PromoRow row={promos.feed[promoSlot]} className="col-span-full" />}
+                      </Fragment>
+                    )
+                  })}
+                </div>
+              </section>
             )}
           </>
         )}
@@ -208,11 +225,18 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 }
 
 function Pagination({ categorySlug, page, totalPages }: { categorySlug: string; page: number; totalPages: number }) {
-  const linkStyle = { border: "1px solid var(--border)", color: "var(--fg)" }
+  const item =
+    "flex h-11 min-w-11 items-center justify-center px-3 text-lg font-semibold uppercase transition-colors"
+  const font = { fontFamily: "var(--font-condensed)" }
+  const linkStyle = { ...font, border: "2px solid var(--fg)", color: "var(--fg)" }
   return (
-    <nav aria-label="Σελίδες" className="mt-16 flex flex-wrap items-center justify-center gap-2 text-sm font-medium">
+    <nav
+      aria-label="Σελίδες"
+      className={`${sectionGap} flex flex-wrap items-center justify-center gap-2 pt-8`}
+      style={{ borderTop: "3px solid var(--fg)" }}
+    >
       {page > 1 && (
-        <Link href={pageHref(categorySlug, page - 1)} rel="prev" className="rounded-full px-4 py-2" style={linkStyle}>
+        <Link href={pageHref(categorySlug, page - 1)} rel="prev" className={`${item} hover:text-[#e63946]`} style={linkStyle}>
           ← Νεότερα
         </Link>
       )}
@@ -221,19 +245,19 @@ function Pagination({ categorySlug, page, totalPages }: { categorySlug: string; 
           <span
             key={n}
             aria-current="page"
-            className="rounded-full px-4 py-2"
-            style={{ backgroundColor: "var(--fg)", color: "var(--bg)" }}
+            className={item}
+            style={{ ...font, border: "2px solid var(--fg)", backgroundColor: "var(--fg)", color: "var(--bg)" }}
           >
             {n}
           </span>
         ) : (
-          <Link key={n} href={pageHref(categorySlug, n)} className="rounded-full px-4 py-2" style={linkStyle}>
+          <Link key={n} href={pageHref(categorySlug, n)} className={`${item} hover:text-[#e63946]`} style={linkStyle}>
             {n}
           </Link>
         )
       )}
       {page < totalPages && (
-        <Link href={pageHref(categorySlug, page + 1)} rel="next" className="rounded-full px-4 py-2" style={linkStyle}>
+        <Link href={pageHref(categorySlug, page + 1)} rel="next" className={`${item} hover:text-[#e63946]`} style={linkStyle}>
           Παλαιότερα →
         </Link>
       )}

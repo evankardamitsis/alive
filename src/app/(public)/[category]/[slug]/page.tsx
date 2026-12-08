@@ -8,8 +8,8 @@ import { articleDescription, seoDescription, formatDate, estimateReadTime, wordC
 import { normalizeArticleImages, splitArticleForPromos } from "@/lib/article-content"
 import { pageMetadata, SITE_NAME } from "@/lib/metadata"
 import { getSiteUrl, siteUrl } from "@/lib/site"
-import { ArticleCard } from "@/components/article/ArticleCard"
-import { CategoryPill } from "@/components/article/ArticleCard"
+import { Card, ListRow, SectionHeader, container, sectionGap } from "@/components/editorial/Blocks"
+import type { PostWithRelations } from "@/types"
 import { ReadingProgress } from "@/components/article/ReadingProgress"
 import { ShareButtons } from "@/components/article/ShareButtons"
 import { JsonLd } from "@/components/JsonLd"
@@ -75,7 +75,7 @@ export default async function ArticlePage({ params }: Props) {
   }
 
   const [related, adjacent, liveBanners] = await Promise.all([
-    getRelatedPosts(post, 4),
+    getRelatedPosts(post, 7),
     getAdjacentPosts(post),
     getLivePromoBanners(),
   ])
@@ -87,6 +87,9 @@ export default async function ArticlePage({ params }: Props) {
     : [normalizeArticleImages(post.content)]
   // In-article slots first, then sidebar, after-article and rails (see lib/promo-plan).
   const promoPlan = planArticlePage(promos, contentChunks.length - 1)
+  // First three as read-also links after the text, the next four as cards at the bottom.
+  const readAlso = related.slice(0, 3)
+  const more = related.slice(3, 7)
   const readTime = estimateReadTime(post.content)
   const excerpt = articleDescription(post.excerpt, post.content, 260)
   const postUrl = siteUrl(`/${post.category.slug}/${post.slug}`)
@@ -160,109 +163,80 @@ export default async function ArticlePage({ params }: Props) {
       <JsonLd data={jsonLd} />
       <ReadingProgress />
 
-      {/* ── Split hero ── */}
-      <div className="max-w-[1600px] mx-auto px-3 sm:px-6 xl:px-12 pt-4">
-        <div
-          className="grid grid-cols-1 md:grid-cols-2 md:min-h-[480px] overflow-hidden rounded-2xl"
-          style={{ border: "1px solid var(--border)" }}
-        >
-          {/* Left — title block */}
-          <div className="flex flex-col justify-between p-5 md:p-8 xl:p-12" style={{ backgroundColor: "var(--bg-2)" }}>
-            <div>
-              <Link href={`/${post.category.slug}`} aria-label={`Περισσότερα από ${post.category.name}`}>
-                <CategoryPill category={post.category} />
-              </Link>
-              <h1
-                className="mt-4 text-2xl md:text-4xl xl:text-[2.75rem] font-bold leading-[1.1] tracking-tight"
-                style={{
-                  fontFamily: "var(--font-display)",
-                  color: "var(--fg)",
-                }}
-              >
-                {post.title}
-              </h1>
-              {excerpt && (
-                <p
-                  className="mt-5 text-[1.05rem] md:text-xl xl:text-[1.35rem] leading-[1.55] font-medium tracking-[-0.01em]"
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    color: "var(--fg-2)",
-                    maxWidth: "36em",
-                  }}
-                >
-                  {excerpt}
-                </p>
-              )}
-            </div>
-
-            <div
-              className="mt-8 flex items-center justify-between flex-wrap gap-3"
-              style={{
-                borderTop: "1px solid var(--border)",
-                paddingTop: "1.5rem",
-              }}
-            >
-              {post.author.show_on_site !== false ? (
-                <div className="flex items-center gap-3">
-                  <Link href={`/author/${post.author.slug}`} className="flex items-center gap-3 group">
-                    {post.author.avatar_url && (
-                      <Image
-                        src={post.author.avatar_url}
-                        alt={post.author.name}
-                        width={32}
-                        height={32}
-                        className="rounded-full shrink-0"
-                      />
-                    )}
-                    <div>
-                      <p
-                        className="text-sm font-semibold group-hover:underline underline-offset-2"
-                        style={{ color: "var(--fg)" }}
-                      >
-                        {post.author.name}
-                      </p>
-                      <p className="text-xs" style={{ color: "var(--fg-3)" }}>
-                        {formatDate(post.published_at!)} · {readTime} λεπτά ανάγνωση
-                      </p>
-                    </div>
-                  </Link>
-                </div>
-              ) : (
-                <p className="text-xs" style={{ color: "var(--fg-3)" }}>
-                  {formatDate(post.published_at!)} · {readTime} λεπτά ανάγνωση
-                </p>
-              )}
-              <ShareButtons title={post.title} url={postUrl} />
-            </div>
-          </div>
-
-          {/* Right — image. Phones: first, full width, at the photo's own shape (nothing cropped;
-              very tall photos capped at 75% of the screen). Tablet/desktop: fills the right half. */}
-          <div className="relative order-first md:order-none">
-            {post.cover_image_url ? (
-              <Image
-                src={post.cover_image_url}
-                alt={post.cover_image_alt ?? post.title}
-                // Typical cover size; it only reserves space until the real photo loads.
-                width={1280}
-                height={720}
-                sizes="(max-width: 768px) 100vw, 50vw"
-                className="block h-auto max-h-[75svh] w-full object-cover md:absolute md:inset-0 md:h-full md:max-h-none"
-                style={{ objectPosition: "center 20%" }}
-                priority
-              />
-            ) : (
-              <div className="absolute inset-0 hidden md:block" style={{ backgroundColor: "var(--bg-3)" }} />
-            )}
-          </div>
+      {/* ── Headline ── */}
+      <header className={`${container} pt-6 md:pt-10`}>
+        <div className="pt-3" style={{ borderTop: `8px solid ${post.category.color ?? "#e63946"}` }}>
+          <Link
+            href={`/${post.category.slug}`}
+            className="inline-block px-2 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-black"
+            style={{ backgroundColor: post.category.color ?? "#e63946" }}
+          >
+            {post.category.name}
+          </Link>
+          <h1
+            className="mt-4 max-w-5xl text-[40px] font-extrabold leading-[0.98] tracking-[-0.01em] md:text-[64px] lg:text-[76px]"
+            style={{ fontFamily: "var(--font-condensed)" }}
+          >
+            {post.title}
+          </h1>
+          {excerpt && (
+            <p className="mt-4 max-w-3xl text-xl leading-snug md:text-2xl" style={{ color: "var(--fg-2)" }}>
+              {excerpt}
+            </p>
+          )}
         </div>
-      </div>
+
+        <div
+          className="mt-6 flex flex-wrap items-center justify-between gap-4 py-4"
+          style={{ borderTop: "3px solid var(--fg)", borderBottom: "1px solid var(--border)" }}
+        >
+          <div className="flex items-center gap-3">
+            {post.author.show_on_site !== false && post.author.avatar_url && (
+              <Image
+                src={post.author.avatar_url}
+                alt=""
+                width={40}
+                height={40}
+                className="h-10 w-10 shrink-0 rounded-full object-cover"
+              />
+            )}
+            <div className="text-sm">
+              {post.author.show_on_site !== false && (
+                <Link href={`/author/${post.author.slug}`} className="font-bold underline-offset-2 hover:underline">
+                  {post.author.name}
+                </Link>
+              )}
+              <p className="text-xs" style={{ color: "var(--fg-3)" }}>
+                {formatDate(post.published_at!)} · {readTime} λεπτά ανάγνωση
+              </p>
+            </div>
+          </div>
+          <ShareButtons title={post.title} url={postUrl} />
+        </div>
+      </header>
+
+      {/* ── Cover: the whole photo at its own shape; very tall photos capped at 80% of the screen ── */}
+      {post.cover_image_url && (
+        <figure className={`${container} mt-6`}>
+          <div style={{ backgroundColor: "var(--bg-2)" }}>
+            <Image
+              src={post.cover_image_url}
+              alt={post.cover_image_alt ?? post.title}
+              // Typical cover size; it only reserves space until the real photo loads.
+              width={1280}
+              height={720}
+              sizes="(max-width: 1240px) 100vw, 1176px"
+              className="mx-auto block h-auto max-h-[80svh] w-full object-contain"
+              priority
+            />
+          </div>
+        </figure>
+      )}
 
       {/* ── Body + sidebar ── */}
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 xl:px-12 pt-8 pb-16">
+      <div className={`${container} pt-8 md:pt-12`}>
         <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-16">
-          {/* Main column */}
-          <div>
+          <div className="min-w-0">
             {/* Banners sit between blocks of text, never inside one (article-content styles every img). */}
             {contentChunks.map((html, i) => (
               <Fragment key={i}>
@@ -272,24 +246,20 @@ export default async function ArticlePage({ params }: Props) {
             ))}
 
             {/* Read-also links: crawlable links to related articles, right after the text. */}
-            {related.length > 0 && (
-              <section className="mt-12 rounded-2xl p-5 md:p-6" style={{ backgroundColor: "var(--bg-2)" }}>
-                <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] mb-4" style={{ color: "var(--fg-3)" }}>
-                  Διάβασε επίσης
-                </h2>
-                <ul className="space-y-3">
-                  {related.slice(0, 3).map((p) => (
-                    <li key={p.id}>
-                      <Link
-                        href={`/${p.category.slug}/${p.slug}`}
-                        className="font-semibold leading-snug underline-offset-4 hover:underline"
-                        style={{ color: "var(--fg)", fontFamily: "var(--font-display)" }}
-                      >
-                        {p.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+            {readAlso.length > 0 && (
+              <section aria-labelledby="also-h" className="mt-12 max-w-[68ch]">
+                <div className="pt-2.5" style={{ borderTop: `5px solid ${post.category.color ?? "var(--fg)"}` }}>
+                  <h2
+                    id="also-h"
+                    className="text-[30px] font-extrabold uppercase leading-none"
+                    style={{ fontFamily: "var(--font-condensed)" }}
+                  >
+                    Διάβασε επίσης
+                  </h2>
+                </div>
+                {readAlso.map((p) => (
+                  <ListRow key={p.id} post={p} />
+                ))}
               </section>
             )}
 
@@ -297,16 +267,13 @@ export default async function ArticlePage({ params }: Props) {
 
             {/* Tags */}
             {post.tags && post.tags.length > 0 && (
-              <div className="mt-12 flex flex-wrap gap-2">
+              <div className="mt-12 flex max-w-[68ch] flex-wrap gap-2">
                 {post.tags.map((t) => (
                   <Link
                     key={t.id}
                     href={`/tag/${t.slug}`}
-                    className="rounded-full px-3 py-1 text-xs font-medium"
-                    style={{
-                      border: "1px solid var(--border)",
-                      color: "var(--fg-2)",
-                    }}
+                    className="px-3 py-1.5 text-xs font-bold uppercase tracking-[0.06em] transition-colors hover:text-[#e63946]"
+                    style={{ border: "2px solid var(--fg)" }}
                   >
                     #{t.name}
                   </Link>
@@ -315,8 +282,8 @@ export default async function ArticlePage({ params }: Props) {
             )}
 
             {/* Share footer */}
-            <div className="mt-10 pt-8" style={{ borderTop: "1px solid var(--border)" }}>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] mb-3" style={{ color: "var(--fg-3)" }}>
+            <div className="mt-10 max-w-[68ch] pt-6" style={{ borderTop: "1px solid var(--border)" }}>
+              <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.12em]" style={{ color: "var(--fg-3)" }}>
                 Μοιράσου το
               </p>
               <ShareButtons title={post.title} url={postUrl} />
@@ -324,144 +291,89 @@ export default async function ArticlePage({ params }: Props) {
 
             {/* Prev / Next */}
             {(adjacent.prev || adjacent.next) && (
-              <div
-                className="mt-10 pt-8 grid grid-cols-1 sm:grid-cols-2 gap-6"
-                style={{ borderTop: "1px solid var(--border)" }}
+              <nav
+                aria-label="Άλλα άρθρα"
+                className="mt-10 grid max-w-[68ch] grid-cols-1 gap-6 pt-5 sm:grid-cols-2"
+                style={{ borderTop: "3px solid var(--fg)" }}
               >
                 {adjacent.prev ? (
-                  <Link href={`/${adjacent.prev.category.slug}/${adjacent.prev.slug}`} className="group">
-                    <p
-                      className="text-[10px] font-bold uppercase tracking-[0.2em] mb-2"
-                      style={{ color: "var(--fg-3)" }}
-                    >
-                      ← Προηγούμενο
-                    </p>
-                    <p
-                      className="text-sm font-semibold leading-snug line-clamp-2 group-hover:opacity-60 transition-opacity"
-                      style={{ color: "var(--fg)" }}
-                    >
-                      {adjacent.prev.title}
-                    </p>
-                  </Link>
+                  <AdjacentLink post={adjacent.prev} label="← Προηγούμενο" />
                 ) : (
                   <div />
                 )}
-                {adjacent.next && (
-                  <Link href={`/${adjacent.next.category.slug}/${adjacent.next.slug}`} className="group text-right">
-                    <p
-                      className="text-[10px] font-bold uppercase tracking-[0.2em] mb-2"
-                      style={{ color: "var(--fg-3)" }}
-                    >
-                      Επόμενο →
-                    </p>
-                    <p
-                      className="text-sm font-semibold leading-snug line-clamp-2 group-hover:opacity-60 transition-opacity"
-                      style={{ color: "var(--fg)" }}
-                    >
-                      {adjacent.next.title}
-                    </p>
-                  </Link>
-                )}
-              </div>
+                {adjacent.next && <AdjacentLink post={adjacent.next} label="Επόμενο →" alignEnd />}
+              </nav>
             )}
           </div>
 
           {/* Sidebar */}
           <aside className="hidden xl:block">
-            <div className="sticky top-6 space-y-8">
+            <div className="sticky top-20 space-y-8">
               <PromoSidebar pick={promoPlan.sidebar} />
-              {/* Author */}
               {post.author.show_on_site !== false && (
-                <Link
-                  href={`/author/${post.author.slug}`}
-                  className="rounded-2xl p-5 block transition-opacity hover:opacity-90"
-                  style={{ backgroundColor: "var(--bg-2)" }}
-                >
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] mb-4" style={{ color: "var(--fg-3)" }}>
-                    Συγγραφέας
+                <Link href={`/author/${post.author.slug}`} className="group block pt-2.5" style={{ borderTop: "5px solid var(--fg)" }}>
+                  <p
+                    className="text-[24px] font-extrabold uppercase leading-none"
+                    style={{ fontFamily: "var(--font-condensed)" }}
+                  >
+                    Συντάκτης
                   </p>
-                  <div className="flex items-center gap-3">
+                  <div className="mt-4 flex items-center gap-3">
                     {post.author.avatar_url && (
                       <Image
                         src={post.author.avatar_url}
-                        alt={post.author.name}
-                        width={44}
-                        height={44}
-                        className="rounded-full shrink-0"
+                        alt=""
+                        width={48}
+                        height={48}
+                        className="h-12 w-12 shrink-0 rounded-full object-cover"
                       />
                     )}
-                    <div>
-                      <p
-                        className="font-semibold text-sm underline-offset-2 hover:underline"
-                        style={{ color: "var(--fg)" }}
-                      >
-                        {post.author.name}
-                      </p>
-                      {post.author.bio && (
-                        <p className="text-xs mt-1 leading-relaxed" style={{ color: "var(--fg-2)" }}>
-                          {post.author.bio}
-                        </p>
-                      )}
-                    </div>
+                    <p className="font-bold underline-offset-2 group-hover:underline">{post.author.name}</p>
                   </div>
+                  {post.author.bio && (
+                    <p className="mt-3 text-sm leading-relaxed" style={{ color: "var(--fg-2)" }}>
+                      {post.author.bio}
+                    </p>
+                  )}
                 </Link>
-              )}
-
-              {/* Tags */}
-              {post.tags && post.tags.length > 0 && (
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] mb-3" style={{ color: "var(--fg-3)" }}>
-                    Tags
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {post.tags.map((t) => (
-                      <Link
-                        href={`/tag/${t.slug}`}
-                        key={t.id}
-                        className="rounded-full px-2.5 py-1 text-[11px] font-medium"
-                        style={{
-                          border: "1px solid var(--border)",
-                          color: "var(--fg-2)",
-                        }}
-                      >
-                        #{t.name}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Related */}
-              {related.length > 0 && (
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] mb-4" style={{ color: "var(--fg-3)" }}>
-                    Από {post.category.name}
-                  </p>
-                  <div className="space-y-5">
-                    {related.slice(0, 3).map((p) => (
-                      <ArticleCard key={p.id} post={p} variant="compact" />
-                    ))}
-                  </div>
-                </div>
               )}
             </div>
           </aside>
         </div>
 
-        {/* Related — mobile only */}
-        {related.length > 0 && (
-          <section className="xl:hidden mt-16 pt-10" style={{ borderTop: "1px solid var(--border)" }}>
-            <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] mb-6" style={{ color: "var(--fg-3)" }}>
-              Περισσότερα από {post.category.name}
-            </h2>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-              {related.slice(0, 2).map((p) => (
-                <ArticleCard key={p.id} post={p} />
+        {/* More from the section */}
+        {more.length > 0 && (
+          <section aria-labelledby="more-h" className={sectionGap}>
+            <SectionHeader
+              id="more-h"
+              title={`Περισσότερα: ${post.category.name}`}
+              href={`/${post.category.slug}`}
+              color={post.category.color}
+            />
+            <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+              {more.map((p) => (
+                <Card key={p.id} post={p} />
               ))}
             </div>
           </section>
         )}
       </div>
     </PromoRails>
+  )
+}
+
+function AdjacentLink({ post, label, alignEnd }: { post: PostWithRelations; label: string; alignEnd?: boolean }) {
+  return (
+    <Link href={`/${post.category.slug}/${post.slug}`} className={`group block ${alignEnd ? "sm:text-right" : ""}`}>
+      <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.12em]" style={{ color: "var(--fg-3)" }}>
+        {label}
+      </p>
+      <p
+        className="line-clamp-3 text-[22px] font-extrabold leading-tight transition-colors group-hover:text-[#e63946]"
+        style={{ fontFamily: "var(--font-condensed)" }}
+      >
+        {post.title}
+      </p>
+    </Link>
   )
 }

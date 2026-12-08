@@ -2,7 +2,16 @@ import Link from "next/link"
 import type { Metadata } from "next"
 import { getHeroPost, getPublishedPosts, getCategorySpotlights } from "@/lib/supabase/queries"
 import { formatDate, cleanExcerpt } from "@/lib/utils"
-import { CoverImage } from "@/components/article/CoverImage"
+import {
+  Card,
+  Cover,
+  LeadStory,
+  ListRow,
+  SectionHeader,
+  container,
+  postHref,
+  sectionGap,
+} from "@/components/editorial/Blocks"
 import {
   DEFAULT_DESCRIPTION,
   pageMetadata,
@@ -45,8 +54,6 @@ export async function generateMetadata(): Promise<Metadata> {
 // Sections with their own layout; every other category gets the standard card section.
 const SPECIAL = ["interviews", "alivewith", "liveshows", "opinions", "reviews"]
 
-const container = "mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8"
-const sectionGap = "mt-12 md:mt-[72px]"
 
 export default async function HomePage() {
   const [heroPost, recent, liveBanners] = await Promise.all([
@@ -212,179 +219,6 @@ export default async function HomePage() {
 }
 
 /* ───────────────────────── Pieces ───────────────────────── */
-
-function postHref(post: PostWithRelations) {
-  return `/${post.category.slug}/${post.slug}`
-}
-
-function Kicker({ post, onDark }: { post: PostWithRelations; onDark?: boolean }) {
-  return (
-    <div
-      className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em]"
-      style={{ color: onDark ? "var(--band-fg-2)" : "var(--fg-2)" }}
-    >
-      <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ backgroundColor: post.category.color ?? "#e63946" }} />
-      <span className="truncate">
-        {post.category.name} · {formatDate(post.published_at!)}
-      </span>
-    </div>
-  )
-}
-
-/** A heavy rule, a big condensed title and an optional "see all" link. */
-function SectionHeader({
-  id,
-  title,
-  href,
-  color,
-  linkLabel = "Όλα →",
-  onDark,
-}: {
-  id: string
-  title: React.ReactNode
-  href?: string
-  color?: string | null
-  linkLabel?: string
-  onDark?: boolean
-}) {
-  return (
-    <div
-      className="mb-5 flex items-baseline justify-between gap-3 pt-2.5"
-      style={{ borderTop: `6px solid ${color ?? (onDark ? "var(--band-fg)" : "var(--fg)")}` }}
-    >
-      <h2
-        id={id}
-        className="text-[40px] font-extrabold uppercase leading-none md:text-[60px]"
-        style={{ fontFamily: "var(--font-condensed)" }}
-      >
-        {title}
-      </h2>
-      {href && (
-        <Link href={href} className="shrink-0 text-[13px] font-bold uppercase tracking-[0.06em] hover:text-[#e63946]">
-          {linkLabel}
-        </Link>
-      )}
-    </div>
-  )
-}
-
-/** A cover photo frame: the whole photo, never cropped (see CoverImage). */
-function Cover({
-  post,
-  className,
-  sizes,
-  priority,
-}: {
-  post: PostWithRelations
-  className: string
-  sizes: string
-  priority?: boolean
-}) {
-  return (
-    <div className={`relative overflow-hidden ${className}`} style={{ backgroundColor: "var(--bg-2)" }}>
-      {post.cover_image_url && (
-        <CoverImage
-          src={post.cover_image_url}
-          alt={post.cover_image_alt ?? post.title}
-          sizes={sizes}
-          priority={priority}
-          className="transition-transform duration-500 group-hover:scale-[1.03]"
-        />
-      )}
-    </div>
-  )
-}
-
-function LeadStory({ post }: { post: PostWithRelations }) {
-  const excerpt = cleanExcerpt(post.excerpt)
-  return (
-    <Link href={postHref(post)} className="group block min-w-0">
-      <Cover post={post} className="aspect-[3/2]" sizes="(max-width: 1024px) 100vw, 760px" priority />
-      <div className="pt-3.5" style={{ borderTop: "5px solid #e63946" }}>
-        <span
-          className="inline-block px-2 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-black"
-          style={{ backgroundColor: post.category.color ?? "#e63946" }}
-        >
-          {post.category.name}
-        </span>
-        <h2
-          className="mt-3 text-[40px] font-extrabold uppercase leading-[0.95] tracking-[-0.01em] transition-colors group-hover:text-[#e63946] md:text-[64px] lg:text-[72px]"
-          style={{ fontFamily: "var(--font-condensed)" }}
-        >
-          {post.title}
-        </h2>
-        {excerpt && (
-          <p className="mt-3 max-w-[60ch] text-[17px] leading-normal" style={{ color: "var(--fg-2)" }}>
-            {excerpt}
-          </p>
-        )}
-        <p className="mt-2.5 text-[13px]" style={{ color: "var(--fg-3)" }}>
-          {post.author.show_on_site !== false && <>{post.author.name} · </>}
-          {formatDate(post.published_at!)}
-        </p>
-      </div>
-    </Link>
-  )
-}
-
-function Card({ post }: { post: PostWithRelations }) {
-  const excerpt = cleanExcerpt(post.excerpt)
-  return (
-    <Link href={postHref(post)} className="group block min-w-0">
-      <Cover post={post} className="aspect-[16/10]" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px" />
-      <div className="mt-3">
-        <Kicker post={post} />
-      </div>
-      <h3 className="mt-1.5 text-[19px] font-bold leading-tight tracking-[-0.01em] transition-colors group-hover:text-[#e63946]">
-        {post.title}
-      </h3>
-      {excerpt && (
-        <p className="mt-1.5 line-clamp-2 text-sm leading-normal" style={{ color: "var(--fg-2)" }}>
-          {excerpt}
-        </p>
-      )}
-    </Link>
-  )
-}
-
-/** Thumbnail + headline row, the dense list format. */
-function ListRow({
-  post,
-  thumb = "sm",
-  showExcerpt,
-  showAuthor,
-}: {
-  post: PostWithRelations
-  thumb?: "sm" | "lg" | "square"
-  showExcerpt?: boolean
-  showAuthor?: boolean
-}) {
-  const size = thumb === "lg" ? "w-[104px] h-[78px]" : thumb === "square" ? "w-[72px] h-[72px]" : "w-[88px] h-[66px]"
-  const excerpt = showExcerpt ? cleanExcerpt(post.excerpt) : ""
-  return (
-    <Link href={postHref(post)} className="group flex gap-3.5 py-3.5" style={{ borderBottom: "1px solid var(--border)" }}>
-      <Cover post={post} className={`${size} shrink-0`} sizes="120px" />
-      <div className="min-w-0">
-        {showAuthor ? (
-          <p className="text-xs" style={{ color: "var(--fg-3)" }}>
-            {post.author.show_on_site !== false && <>{post.author.name} · </>}
-            {formatDate(post.published_at!)}
-          </p>
-        ) : (
-          <Kicker post={post} />
-        )}
-        <h3 className="mt-1 line-clamp-3 text-base font-bold leading-snug transition-colors group-hover:text-[#e63946]">
-          {post.title}
-        </h3>
-        {excerpt && (
-          <p className="mt-1 line-clamp-2 text-sm" style={{ color: "var(--fg-2)" }}>
-            {excerpt}
-          </p>
-        )}
-      </div>
-    </Link>
-  )
-}
 
 function NumberedRow({ post, n }: { post: PostWithRelations; n: number }) {
   return (
