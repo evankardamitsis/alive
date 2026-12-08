@@ -97,8 +97,9 @@ export function Cover({
         height={800}
         sizes={sizes}
         priority={priority}
-        className={`mx-auto block h-auto transition-transform duration-500 group-hover:scale-[1.03] ${
-          maxHeight ? `w-auto max-w-full ${maxHeight}` : "w-full"
+        // Always the full width of the column; a very tall photo is trimmed to maxHeight.
+        className={`block h-auto w-full transition-transform duration-500 group-hover:scale-[1.03] ${
+          maxHeight ? `${maxHeight} object-cover` : ""
         }`}
         style={{ backgroundColor: "var(--bg-2)" }}
       />
