@@ -33,19 +33,26 @@ function parseDate(value: unknown): string | null {
 }
 
 /** Normalize editor/API input before insert or update. */
-export function normalizePostPayload(body: Record<string, unknown>) {
+export function normalizePostPayload(
+  body: Record<string, unknown>,
+  options: { isCreate?: boolean } = {}
+) {
   const payload = pickAllowed(body)
 
   if ("read_time" in body && !("read_time_minutes" in payload)) {
     payload.read_time_minutes = body.read_time
   }
 
+  // Only (re)build the slug when the request is about the title or slug.
+  // Partial updates (e.g. toggling featured/hero from the posts table) send
+  // neither, and must leave the existing slug alone instead of falling back
+  // to "post-<timestamp>".
   const title = typeof body.title === "string" ? body.title : ""
   const manualSlug = typeof body.slug === "string" ? body.slug : undefined
-  if (!payload.slug || (typeof payload.slug === "string" && !payload.slug.trim())) {
+  if ("title" in body || "slug" in body || options.isCreate) {
     payload.slug = toPostSlug(title, manualSlug)
-  } else if (typeof payload.slug === "string") {
-    payload.slug = toPostSlug(title, payload.slug)
+  } else {
+    delete payload.slug
   }
 
   if ("status" in body) {
