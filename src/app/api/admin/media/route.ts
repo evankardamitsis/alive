@@ -15,7 +15,8 @@ export async function POST(req: NextRequest) {
   const supabase = createAdminClient()
   const { error } = await supabase.storage
     .from("media")
-    .upload(name, file, { contentType: file.type, upsert: false })
+    // Names are unique and never overwritten, so browsers and the CDN can keep files for a year.
+    .upload(name, file, { contentType: file.type, upsert: false, cacheControl: "31536000" })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 

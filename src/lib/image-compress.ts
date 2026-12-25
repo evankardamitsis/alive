@@ -28,11 +28,21 @@ function renamed(name: string, type: string) {
   return `${base}.${extFor(type)}`
 }
 
+function hasTransparency(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  const { data } = ctx.getImageData(0, 0, width, height)
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 255) return true
+  return false
+}
+
 /**
- * Downscale + re-encode a still image (JPG → JPG, PNG/WebP → WebP) when it saves bytes.
+ * Downscale + re-encode a still image when it saves bytes: JPG → JPG, PNG/WebP → WebP.
+ * With `webp: false`, PNG/WebP → JPG instead, or PNG when the image has transparency.
  * Animated GIFs are left untouched — re-encoding through a canvas would drop the animation.
  */
-export async function prepareImageForUpload(file: File): Promise<PreparedImage> {
+export async function prepareImageForUpload(
+  file: File,
+  { webp = true }: { webp?: boolean } = {}
+): Promise<PreparedImage> {
   const bitmap = await createImageBitmap(file)
   const { width, height } = bitmap
 
@@ -56,7 +66,14 @@ export async function prepareImageForUpload(file: File): Promise<PreparedImage> 
   ctx.drawImage(bitmap, 0, 0, outW, outH)
   bitmap.close()
 
-  const outType = file.type === "image/jpeg" ? "image/jpeg" : "image/webp"
+  const outType =
+    file.type === "image/jpeg"
+      ? "image/jpeg"
+      : webp
+        ? "image/webp"
+        : hasTransparency(ctx, outW, outH)
+          ? "image/png"
+          : "image/jpeg"
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, outType, QUALITY))
 
   // Keep the original if re-encoding didn't help (already well-optimised files).

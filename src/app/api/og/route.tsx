@@ -3,12 +3,28 @@ import type { NextRequest } from "next/server"
 
 export const runtime = "edge"
 
+/** The cover as a data URL, or null when it can't be loaded (the card then renders without it). */
+async function loadCover(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url)
+    const type = res.headers.get("content-type") ?? ""
+    if (!res.ok || !type.startsWith("image/")) return null
+    return `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`
+  } catch {
+    return null
+  }
+}
+
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl
   const title = searchParams.get("title") ?? "Alive Magazine"
   const category = searchParams.get("category") ?? ""
   const categoryColor = searchParams.get("color") ?? "#e63946"
   const imageUrl = searchParams.get("image")
+  const cover = imageUrl ? await loadCover(imageUrl) : null
+  // Cached on the CDN, so each share doesn't download the full cover again.
+  // A card that is missing its cover is only kept briefly.
+  const cdnSeconds = imageUrl && !cover ? 60 : 2678400
 
   return new ImageResponse(
     (
@@ -23,9 +39,9 @@ export async function GET(req: NextRequest) {
         }}
       >
         {/* Background image */}
-        {imageUrl && (
+        {cover && (
           <img
-            src={imageUrl}
+            src={cover}
             style={{
               position: "absolute",
               inset: 0,
@@ -118,6 +134,7 @@ export async function GET(req: NextRequest) {
     {
       width: 1200,
       height: 630,
+      headers: { "Cache-Control": `public, max-age=${Math.min(cdnSeconds, 86400)}, s-maxage=${cdnSeconds}` },
     }
   )
 }

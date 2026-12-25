@@ -35,6 +35,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   images: {
+    // Uploads never change under the same name. Keep resized copies for 31 days (the default is
+    // 4 hours) so the full-size originals are rarely downloaded from Supabase again.
+    minimumCacheTTL: 2678400,
     remotePatterns: [
       {
         protocol: "https",

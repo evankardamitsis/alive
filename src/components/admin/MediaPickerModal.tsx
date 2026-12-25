@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { X, Upload, Check, Search } from "lucide-react"
 import NextImage from "next/image"
+import { toast } from "sonner"
+import { uploadMediaImage } from "@/lib/upload-media"
 import { sortMediaNewestFirst } from "@/lib/media-sort"
 
 interface MediaItem {
@@ -54,12 +56,11 @@ export function MediaPickerModal({ open, onClose, onSelect, title = "Choose cove
     setUploading(true)
     for (const file of Array.from(files)) {
       if (!file.type.startsWith("image/")) continue
-      const ext = file.name.split(".").pop()
-      const name = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
-      const fd = new FormData()
-      fd.append("file", file)
-      fd.append("name", name)
-      await fetch("/api/admin/media", { method: "POST", body: fd })
+      try {
+        await uploadMediaImage(file)
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Upload failed")
+      }
     }
     setUploading(false)
     await load()
@@ -149,7 +150,7 @@ export function MediaPickerModal({ open, onClose, onSelect, title = "Choose cove
                     fill
                     sizes="160px"
                     className="object-cover"
-                    unoptimized
+                    unoptimized={/\.svg$/i.test(item.name)}
                   />
                   {selected === item.url && (
                     <div className="absolute inset-0 flex items-center justify-center bg-[#e63946]/30">

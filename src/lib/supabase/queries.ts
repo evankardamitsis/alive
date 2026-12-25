@@ -19,6 +19,22 @@ function withRelations(posts: PostRow[] | null): PostWithRelations[] {
     }))
 }
 
+/**
+ * Result of a query, or a throw when it failed. A failed lookup must never pass for "no such row":
+ * that turns an outage into a cached 404, while a throw keeps the last good page being served.
+ */
+function rowOrThrow<T>({ data, error }: { data: T; error: unknown }): T {
+  if (error) throw error
+  return data
+}
+
+async function fetchCategoryId(slug: string): Promise<string | null> {
+  const category = rowOrThrow(
+    await createPublicClient().from("categories").select("id").eq("slug", slug).maybeSingle()
+  )
+  return category?.id ?? null
+}
+
 function liveNow() {
   return new Date().toISOString()
 }
@@ -43,12 +59,8 @@ async function fetchPublishedPosts(options?: {
   const supabase = createPublicClient()
   const { limit = 12, offset = 0, categorySlug, authorId, featured, excludeIds } = options ?? {}
 
-  let categoryId: string | undefined
-  if (categorySlug) {
-    const { data: category } = await supabase.from("categories").select("id").eq("slug", categorySlug).maybeSingle()
-    categoryId = category?.id
-    if (!categoryId) return []
-  }
+  const categoryId = categorySlug ? await fetchCategoryId(categorySlug) : null
+  if (categorySlug && !categoryId) return []
 
   let query = applyLiveFilters(supabase.from("posts").select(POST_SELECT).eq("status", "published"))
     .order("published_at", { ascending: false })
@@ -111,18 +123,21 @@ export async function getCategorySpotlights(perCategory = 4) {
 async function fetchPostBySlug(slug: string) {
   const supabase = createPublicClient()
 
-  let { data } = await applyLiveFilters(
-    supabase.from("posts").select(POST_SELECT).eq("slug", slug).eq("status", "published")
-  ).maybeSingle()
+  let data = rowOrThrow(
+    await applyLiveFilters(
+      supabase.from("posts").select(POST_SELECT).eq("slug", slug).eq("status", "published")
+    ).maybeSingle()
+  )
 
   if (!data && slug.length > 60) {
     const prefix = slug.slice(0, 60)
-    const { data: fallback } = await applyLiveFilters(
-      supabase.from("posts").select(POST_SELECT).like("slug", `${prefix}%`).eq("status", "published")
+    data = rowOrThrow(
+      await applyLiveFilters(
+        supabase.from("posts").select(POST_SELECT).like("slug", `${prefix}%`).eq("status", "published")
+      )
+        .limit(1)
+        .maybeSingle()
     )
-      .limit(1)
-      .maybeSingle()
-    data = fallback
   }
 
   if (!data) return null
@@ -134,9 +149,13 @@ export async function getPostPathByWpId(wpId: number): Promise<string | null> {
   return unstable_cache(
     async () => {
       const supabase = createPublicClient()
-      const { data } = await applyLiveFilters(
-        supabase.from("posts").select("slug, category:categories(slug)").eq("wp_id", wpId).eq("status", "published")
-      ).maybeSingle()
+      const data = rowOrThrow(
+        await applyLiveFilters(
+          supabase.from("posts").select("slug, category:categories(slug)").eq("wp_id", wpId).eq("status", "published")
+        )
+          .limit(1)
+          .maybeSingle()
+      )
       const row = data as { slug: string; category: { slug: string } | { slug: string }[] | null } | null
       const category = Array.isArray(row?.category) ? row.category[0] : row?.category
       return row?.slug && category?.slug ? `/${category.slug}/${row.slug}` : null
@@ -151,16 +170,8 @@ export async function countPublishedPosts(options?: { categorySlug?: string }): 
   return unstable_cache(
     async () => {
       const supabase = createPublicClient()
-      let categoryId: string | undefined
-      if (options?.categorySlug) {
-        const { data: category } = await supabase
-          .from("categories")
-          .select("id")
-          .eq("slug", options.categorySlug)
-          .maybeSingle()
-        if (!category?.id) return 0
-        categoryId = category.id
-      }
+      const categoryId = options?.categorySlug ? await fetchCategoryId(options.categorySlug) : null
+      if (options?.categorySlug && !categoryId) return 0
       let query = applyLiveFilters(
         supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "published")
       )
@@ -181,12 +192,17 @@ export async function getPostBySlug(slug: string) {
   })()
 }
 
+/** Cached so category pages (rendered per request) keep working while the database is unavailable. */
 export async function getAllCategories(): Promise<Category[]> {
-  const supabase = createPublicClient()
-  const { data, error } = await supabase.from("categories").select("*").order("name")
-
-  if (error) throw error
-  return data
+  return unstable_cache(
+    async () => {
+      const { data, error } = await createPublicClient().from("categories").select("*").order("name")
+      if (error) throw error
+      return data as Category[]
+    },
+    ["getAllCategories"],
+    { tags: [POSTS_CACHE_TAG], revalidate: 60 }
+  )()
 }
 
 export async function getFeaturedPosts(limit = 5) {
@@ -195,11 +211,13 @@ export async function getFeaturedPosts(limit = 5) {
 
 async function fetchHeroPost(): Promise<PostWithRelations | null> {
   const supabase = createPublicClient()
-  const { data } = await applyLiveFilters(
-    supabase.from("posts").select(POST_SELECT).eq("status", "published").eq("is_hero", true)
+  const data = rowOrThrow(
+    await applyLiveFilters(
+      supabase.from("posts").select(POST_SELECT).eq("status", "published").eq("is_hero", true)
+    )
+      .limit(1)
+      .maybeSingle()
   )
-    .limit(1)
-    .maybeSingle()
   if (!data) return null
   return withRelations([data as PostRow])[0] ?? null
 }
@@ -213,19 +231,21 @@ export async function getHeroPost(): Promise<PostWithRelations | null> {
 
 async function fetchCategoryFeaturedPost(categorySlug: string): Promise<PostWithRelations | null> {
   const supabase = createPublicClient()
-  const { data: category } = await supabase.from("categories").select("id").eq("slug", categorySlug).maybeSingle()
-  if (!category?.id) return null
+  const categoryId = await fetchCategoryId(categorySlug)
+  if (!categoryId) return null
 
-  const { data } = await applyLiveFilters(
-    supabase
-      .from("posts")
-      .select(POST_SELECT)
-      .eq("status", "published")
-      .eq("category_id", category.id)
-      .eq("featured", true)
+  const data = rowOrThrow(
+    await applyLiveFilters(
+      supabase
+        .from("posts")
+        .select(POST_SELECT)
+        .eq("status", "published")
+        .eq("category_id", categoryId)
+        .eq("featured", true)
+    )
+      .limit(1)
+      .maybeSingle()
   )
-    .limit(1)
-    .maybeSingle()
   if (!data) return null
   return withRelations([data as PostRow])[0] ?? null
 }
@@ -241,7 +261,7 @@ export async function getAdjacentPosts(post: PostWithRelations) {
   const supabase = createPublicClient()
   const date = post.published_at!
 
-  const [{ data: prevData }, { data: nextData }] = await Promise.all([
+  const [prevResult, nextResult] = await Promise.all([
     applyLiveFilters(
       supabase
         .from("posts")
@@ -267,14 +287,14 @@ export async function getAdjacentPosts(post: PostWithRelations) {
   ])
 
   return {
-    prev: prevData as (PostWithRelations & { category: PostWithRelations["category"] }) | null,
-    next: nextData as (PostWithRelations & { category: PostWithRelations["category"] }) | null,
+    prev: rowOrThrow(prevResult) as (PostWithRelations & { category: PostWithRelations["category"] }) | null,
+    next: rowOrThrow(nextResult) as (PostWithRelations & { category: PostWithRelations["category"] }) | null,
   }
 }
 
 export async function getTagBySlug(slug: string) {
   const supabase = createPublicClient()
-  const { data } = await supabase.from("tags").select("*").eq("slug", slug).maybeSingle()
+  const data = rowOrThrow(await supabase.from("tags").select("*").eq("slug", slug).maybeSingle())
   return data as { id: string; name: string; slug: string } | null
 }
 
@@ -336,12 +356,14 @@ export async function getAuthorBySlug(slug: string) {
   return unstable_cache(
     async () => {
       const supabase = createPublicClient()
-      const { data } = await supabase
-        .from("authors")
-        .select("id, name, slug, bio, avatar_url, social_links, show_on_site")
-        .eq("slug", slug)
-        .eq("show_on_site", true)
-        .maybeSingle()
+      const data = rowOrThrow(
+        await supabase
+          .from("authors")
+          .select("id, name, slug, bio, avatar_url, social_links, show_on_site")
+          .eq("slug", slug)
+          .eq("show_on_site", true)
+          .maybeSingle()
+      )
       return data as {
         id: string
         name: string
@@ -448,7 +470,7 @@ export async function searchPosts(query: string, limit = 24) {
 
 export async function getRelatedPosts(post: PostWithRelations, limit = 4) {
   const supabase = createPublicClient()
-  const { data } = await applyLiveFilters(
+  const { data, error } = await applyLiveFilters(
     supabase
       .from("posts")
       .select(`*, author:authors(*), category:categories(*)`)
@@ -458,6 +480,7 @@ export async function getRelatedPosts(post: PostWithRelations, limit = 4) {
   )
     .order("published_at", { ascending: false })
     .limit(limit)
+  if (error) throw error
 
   return withRelations(data as PostRow[])
 }

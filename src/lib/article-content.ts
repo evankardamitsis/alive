@@ -1,7 +1,23 @@
+import { getImageProps } from "next/image"
+
+/** Article text is at most 68 characters wide (see .article-content), about 700px. */
+const ARTICLE_IMAGE_SIZES = "(max-width: 768px) 100vw, 700px"
+/** Our own uploads. GIFs keep their animation and SVGs can't be resized, so both are served as they are. */
+const RESIZABLE_IMAGE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/.+(?<!\.gif|\.svg)$/i
+
+/** src/srcset attributes that serve our uploads resized through next/image instead of as full originals. */
+function imageSourceAttrs(escapedSrc: string): string {
+  const src = escapedSrc.replace(/&amp;/g, "&")
+  if (!RESIZABLE_IMAGE.test(src)) return `src="${escapedSrc}"`
+  const { props } = getImageProps({ src, alt: "", fill: true, sizes: ARTICLE_IMAGE_SIZES })
+  const attr = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;")
+  return `srcset="${attr(props.srcSet ?? "")}" sizes="${ARTICLE_IMAGE_SIZES}" src="${attr(props.src)}"`
+}
+
 const FULL_WIDTH_IMAGE_STYLE =
   "display:block;width:100%;height:auto;margin:1.75rem 0;clear:both;float:none"
 
-/** Strip legacy float/width styles from inline images so text never wraps beside them. */
+/** Resize inline images, and strip legacy float/width styles so text never wraps beside them. */
 export function normalizeArticleImages(html: string): string {
   if (!html) return html
 
@@ -12,7 +28,7 @@ export function normalizeArticleImages(html: string): string {
     const alt = attrs.match(/\balt="([^"]*)"/i)?.[1]
     const altAttr = alt !== undefined ? ` alt="${alt.replace(/"/g, "&quot;")}"` : ""
 
-    return `<img src="${src.replace(/"/g, "&quot;")}"${altAttr} style="${FULL_WIDTH_IMAGE_STYLE}">`
+    return `<img ${imageSourceAttrs(src)}${altAttr} loading="lazy" decoding="async" style="${FULL_WIDTH_IMAGE_STYLE}">`
   })
 }
 

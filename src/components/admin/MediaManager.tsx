@@ -9,6 +9,7 @@ import {
   ChevronLeft, ChevronRight, Pencil,
 } from "lucide-react"
 import NextImage from "next/image"
+import { uploadMediaImage } from "@/lib/upload-media"
 
 interface MediaItem {
   name: string
@@ -72,19 +73,16 @@ export function MediaManager({ items, bucketBaseUrl, page, totalPages, total, se
     setUploading(true)
     let uploaded = 0
     for (const file of arr) {
-      const ext = file.name.split(".").pop()
-      const name = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
-      const fd = new FormData()
-      fd.append("file", file)
-      fd.append("name", name)
-      const res = await fetch("/api/admin/media", { method: "POST", body: fd })
-      if (res.ok) uploaded++
+      try {
+        await uploadMediaImage(file)
+        uploaded++
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Upload failed")
+      }
     }
     setUploading(false)
     if (uploaded === arr.length) {
       toast.success(uploaded === 1 ? "Image uploaded" : `${uploaded} images uploaded`)
-    } else {
-      toast.error("Some uploads failed")
     }
     router.push("/admin/media?page=1")
   }
@@ -354,7 +352,7 @@ export function MediaManager({ items, bucketBaseUrl, page, totalPages, total, se
                   fill
                   sizes="200px"
                   className="object-cover transition-transform duration-200 group-hover:scale-105"
-                  unoptimized
+                  unoptimized={/\.svg$/i.test(item.path)}
                 />
               </div>
 
